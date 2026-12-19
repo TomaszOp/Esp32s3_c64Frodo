@@ -81,6 +81,13 @@ Volume 0..12 in 3 dB steps, mute.
   MENU → NAV, MUTE, KBD → on-screen keyboard, web keyboard key mask, start requests from the web page.
 * `vkbd_ESP32.cpp`: on-screen keyboard (layout, cursor, latched SHIFT/C=/CTRL, RESTORE = NMI) and the web keyboard mask
   (with a 1.5 s safety timeout). While visible, the joystick is not passed to the C64.
+  Every key press from the web page goes into a queue (with the SHIFT/C=/CTRL held at that moment) and is played to the
+  C64 one at a time: 3 frames pressed, 2 frames released, counted in C64 cycles (`C64::CycleCounter()`), not in calls:
+  with the speed limit on, Frodo polls the keyboard 4 times per frame (`C64.cpp`, raster 1/4, 2/4, 3/4 and vblank), so
+  "3 calls" was only ~15 ms, shorter than the KERNAL scan period (1/60 s), and taps were lost at random. The KERNAL also
+  takes only one of several keys pressed together, so fast typing or a WiFi burst ("1 2 3" in one packet) lost keys.
+  SPACE from the Joy pages is held the same way (3 frames in C64 cycles, `input_ESP32.cpp`). A key still held after its turn stays pressed
+  (auto repeat, games) until released or until the next queued key starts.
 * Serial keyboard (`SERIAL_KEYBOARD`): text from `Serial`/`Serial0` is converted to PETSCII and put in the KERNAL
   keyboard buffer (`$0277`, counter `$C6`), at most 10 characters at a time.
 
@@ -342,6 +349,14 @@ Głośność 0..12 co 3 dB, wyciszenie.
   MENU → NAV, MUTE, KBD → klawiatura ekranowa, maska klawiszy ze strony KLAWIATURA, uruchamianie gier ze strony.
 * `vkbd_ESP32.cpp`: klawiatura ekranowa (układ, kursor, zatrzaskiwane SHIFT/C=/CTRL, RESTORE = NMI) i maska klawiszy
   ze strony (z zabezpieczeniem 1,5 s). Gdy klawiatura jest widoczna, joystick nie trafia do C64.
+  Każde wciśnięcie klawisza ze strony trafia do kolejki (razem z SHIFT/C=/CTRL wciśniętymi w tej chwili) i jest podawane
+  do C64 po jednym: 3 klatki wciśnięty, 2 klatki puszczony, liczone w cyklach C64 (`C64::CycleCounter()`), a nie
+  w wywołaniach: przy limicie prędkości Frodo odpytuje klawiaturę 4 razy na klatkę (`C64.cpp`, raster 1/4, 2/4, 3/4
+  i vblank), więc „3 wywołania” to było tylko ok. 15 ms, mniej niż okres skanowania KERNAL-a (1/60 s), i stuknięcia
+  ginęły losowo. KERNAL bierze też tylko jeden z kilku klawiszy wciśniętych naraz, więc szybkie pisanie albo paczka
+  z WiFi („1 2 3” w jednym pakiecie) gubiły klawisze. SPACJA ze stron Joy jest trzymana tak samo (3 klatki w cyklach C64,
+  `input_ESP32.cpp`). Klawisz trzymany dłużej
+  zostaje wciśnięty (auto-repeat, gry), aż zostanie puszczony albo zacznie się następny klawisz z kolejki.
 * Klawiatura z konsoli (`SERIAL_KEYBOARD`): tekst z `Serial`/`Serial0` zamieniany na PETSCII i wpisywany do bufora
   klawiatury KERNAL (`$0277`, licznik `$C6`), maks. 10 znaków naraz.
 

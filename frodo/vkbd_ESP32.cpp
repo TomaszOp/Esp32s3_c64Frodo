@@ -17,12 +17,16 @@
  *  Strona WWW "Klawiatura": WebSocket "K:<16 cyfr hex>" = maska wcisnietych
  *  klawiszy (bit = kod klawisza C64 0..63, jak c64_key_names w C64.cpp),
  *  "R" = RESTORE (NMI). Strona odswieza maske co 250 ms, gdy cos jest wcisniete.
+ *  Kazde wcisniecie klawisza ze strony trafia do kolejki i jest podawane do C64
+ *  po jednym (wcisniety, potem puszczony), wiec szybkie pisanie nie gubi klawiszy:
+ *  KERNAL widzi tylko jeden z kilku klawiszy wcisnietych naraz.
  */
 
 #include "sysdeps.h"
 
 #include "main.h"
 #include "C64.h"
+#include "VIC.h"
 #include "log_ESP32.h"
 #include "esp32_platform.h"
 
@@ -62,15 +66,47 @@ static std::atomic<bool> restore_request{false};
  */
 
 static std::atomic<uint64_t> web_keys{0};
-static std::atomic<uint64_t> web_pulse{0};		// pressed since last frame (short taps are not lost)
 static std::atomic<int64_t> web_time{0};
 static constexpr int64_t WEB_TIMEOUT_US = 1500000;
+
+// SHIFT, C=, CTRL: no own queue entry, they go with the key pressed together with them
+static constexpr uint64_t MOD_MASK = (1ULL << K_LSHIFT) | (1ULL << K_RSHIFT) | (1ULL << K_CBM) | (1ULL << K_CTRL);
+
+// Key presses from the web page in order of arrival (WiFi task -> emulator task).
+// Entry = key bit | modifiers held at that moment. One producer, one consumer.
+static constexpr int WEB_QUEUE = 32;
+static uint64_t web_queue[WEB_QUEUE];
+static std::atomic<int> web_q_head{0}, web_q_tail{0};
 
 void ESP32_WebKeys(uint64_t mask)
 {
 	uint64_t old = web_keys.exchange(mask);
-	web_pulse |= mask & ~old;
 	web_time = esp_timer_get_time();
+	uint64_t pressed = mask & ~old & ~MOD_MASK;
+#ifdef LOG_KBD
+	// Diagnostics: every change of the mask from the page (time in ms, key codes held)
+	if (mask != old) {
+		char list[64 * 3 + 1];
+		int n = 0;
+		for (int kc = 0; kc < 64; ++kc) {
+			if ((mask >> kc) & 1) n += snprintf(list + n, sizeof(list) - n, " %d", kc);
+		}
+		list[n] = 0;
+		LOGF_KBD("WWW %lu ms: wcisniete%s\n", (unsigned long) (web_time.load() / 1000), n ? list : " -");
+	}
+#endif
+	while (pressed) {
+		const int kc = __builtin_ctzll(pressed);
+		pressed &= pressed - 1;
+		const int h = web_q_head.load();
+		const int next = (h + 1) % WEB_QUEUE;
+		if (next == web_q_tail.load()) {		// full: key dropped
+			LOGF_KBD("WWW kolejka pelna, klawisz %d pominiety\n", kc);
+			break;
+		}
+		web_queue[h] = (1ULL << kc) | (mask & MOD_MASK);
+		web_q_head = next;
+	}
 }
 
 void ESP32_WebRestore()
@@ -373,21 +409,49 @@ void ESP32_VKbdKeys(uint8_t * key_matrix, uint8_t * rev_matrix)
 		TheC64->NMI();
 	}
 
-	// Web page: mask with timeout; a short tap is held for 3 frames so the KERNAL sees it
+	// Web page: mask with timeout. Key presses are played from the queue one at a time:
+	// pressed for WEB_PRESS_FRAMES C64 frames, then released for WEB_GAP_FRAMES, so the KERNAL
+	// (which scans the keyboard 60 times/s and takes only one of several keys pressed
+	// together) sees every key, also from a WiFi burst. Time is counted in C64 cycles,
+	// not in calls: with the speed limit on, Frodo polls the keyboard 4 times per frame.
+	// A key still held after its turn stays pressed (auto repeat, games) until it is
+	// released or the next key from the queue starts.
+	static constexpr uint32_t FRAME_CYCLES = TOTAL_RASTERS * CYCLES_PER_LINE;
+	static constexpr uint32_t WEB_PRESS_CYCLES = 3 * FRAME_CYCLES, WEB_GAP_CYCLES = 2 * FRAME_CYCLES;
 	static uint64_t web_down = 0;
-	static uint64_t tap_hold = 0;
-	static int tap_frames = 0;
+	static uint64_t playing = 0;		// queue entry being pressed now
+	static bool in_gap = false;
+	static uint32_t phase_start = 0;	// C64 cycle when the key / the gap started
+	static uint64_t held = 0;			// keys whose turn is over and are still held on the page
+	const uint32_t now_c = TheC64->CycleCounter();
 	uint64_t m = web_keys.load();
 	if (m && esp_timer_get_time() - web_time.load() > WEB_TIMEOUT_US) {
 		web_keys = m = 0;
 	}
-	uint64_t p = web_pulse.exchange(0);
-	if (p) {
-		tap_hold |= p;
-		tap_frames = 3;
+	held &= m;
+	if (playing && now_c - phase_start >= WEB_PRESS_CYCLES) {
+		held = playing & m & ~MOD_MASK;		// still held: stays pressed, no gap
+		in_gap = (held == 0);
+		phase_start = now_c;
+		playing = 0;
 	}
-	if (tap_frames > 0 && --tap_frames == 0) tap_hold = 0;
-	m |= tap_hold;
+	if (playing == 0 && in_gap && now_c - phase_start >= WEB_GAP_CYCLES) {
+		in_gap = false;
+	}
+	if (playing == 0 && ! in_gap) {
+		const int t = web_q_tail.load();
+		if (t != web_q_head.load()) {
+			playing = web_queue[t];
+			web_q_tail = (t + 1) % WEB_QUEUE;
+			phase_start = now_c;
+			held = 0;		// the new key replaces a held one
+			LOGF_KBD("C64 %lu ms: klawisz %d\n", (unsigned long) (esp_timer_get_time() / 1000),
+			         __builtin_ctzll(playing & ~MOD_MASK));
+		}
+	}
+	// While a queue entry is pressed, only its own SHIFT / C= / CTRL count (from the moment it
+	// was pressed), not a modifier that is already latched on the page for a later key
+	m = playing ? playing : (m & (held | MOD_MASK));
 
 	// On-screen keyboard
 	static uint64_t vk_down = 0;

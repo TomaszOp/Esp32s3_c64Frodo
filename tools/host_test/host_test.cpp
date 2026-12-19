@@ -68,6 +68,7 @@ static void tick() {
 		if (op == 'g') { ESP32_NavRequestRun(arg); continue; }
 		if (op == 't') { ESP32_InputSetVirtual(parse_mask(arg)); ESP32_InputSetVirtual(0); continue; }
 		if (op == 'k') { ESP32_VKbdToggle(); continue; }
+		if (op == 'K') { ESP32_WebKeys(strtoull(arg.c_str(), nullptr, 16)); continue; }
 		if (op == 'c') { MOS6510State st; TheC64->TheCPU->GetState(&st); printf("[cpu] PC=%04x A=%02x X=%02x Y=%02x SP=%02x P=%02x  $01=%02x  D011=%02x D020=%02x D021=%02x\n", st.pc, st.a, st.x, st.y, st.sp, st.p, TheC64->RAM[1], TheC64->TheCPU->ExtReadByte(0xd011), TheC64->TheCPU->ExtReadByte(0xd020), TheC64->TheCPU->ExtReadByte(0xd021)); for(int i=-8;i<8;i++) printf("%02x ", TheC64->TheCPU->ExtReadByte(st.pc+i)); printf("\n"); { auto *c=TheC64->TheCPU; printf("[cpu2] jammed=%d i=%d basic=%d kernal=%d io=%d  cur:", c->jammed, c->i_flag, c->basic_in, c->kernal_in, c->io_in); for(int i=0;i<8;i++) printf(" %02x", c->read_byte(st.pc+i)); printf("\n"); } continue; }
 		if (op == 'm') { unsigned a=strtoul(arg.c_str(),nullptr,16); printf("[mem %04x]", a); for(int i=0;i<32;i++) printf(" %02x", TheC64->RAM[(a+i)&0xffff]); printf("\n"); continue; }
 		if (op == 'i') { auto *a=TheC64->TheCIA1; auto *b=TheC64->TheCIA2; auto *v=TheC64->TheVIC; printf("[irq] CIA1 icr=%02x mask=%02x cra=%02x crb=%02x | CIA2 icr=%02x mask=%02x | VIC flag=%02x mask=%02x raster=%d d011=%02x | int_line vic=%d cia=%d\n", a->icr, a->int_mask, a->cra, a->crb, b->icr, b->int_mask, v->irq_flag, v->irq_mask, v->irq_raster, v->ctrl1, TheC64->TheCPU->int_line[0], TheC64->TheCPU->int_line[1]); continue; }
@@ -88,7 +89,8 @@ int main(int argc, char ** argv) {
 		p.BasicROMPath = d + "/basic.bin"; p.KernalROMPath = d + "/kernal.bin"; p.CharROMPath = d + "/char.bin"; p.DriveROMPath = d + "/1541.bin";
 		ThePrefs.ROMSetDefs["ESP32"] = p; ThePrefs.ROMSet = "ESP32";
 	}
-	ThePrefs.LimitSpeed = false; ThePrefs.CIAIRQHack = getenv("HACK") != nullptr;
+	ThePrefs.LimitSpeed = getenv("LIMIT") != nullptr;	// LIMIT=1: real time, 4 input polls per frame as on the device
+	 ThePrefs.CIAIRQHack = getenv("HACK") != nullptr;
 	ThePrefs.Emul1541Proc = argc > 2 ? atoi(argv[2]) : 0;
 	ESP32_NavLoadSettings();
 	ESP32_InputInit();

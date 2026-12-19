@@ -21,6 +21,7 @@
 
 #include "main.h"
 #include "C64.h"
+#include "VIC.h"
 #include "Prefs.h"
 #include "log_ESP32.h"
 #include "esp32_platform.h"
@@ -281,15 +282,20 @@ void ESP32_PollKeyboard(uint8_t * key_matrix, uint8_t * rev_matrix)
 	// Web page "Klawiatura" and keyboard on the LCD (vkbd_ESP32.cpp)
 	ESP32_VKbdKeys(key_matrix, rev_matrix);
 
-	// SPACE from the Joy pages; a short tap is held for 3 frames so the KERNAL sees it
+	// SPACE from the Joy pages; a short tap is held for 3 C64 frames so the KERNAL sees it
+	// (counted in C64 cycles: with the speed limit on, this is called 4 times per frame)
 	static int space_kc = KeycodeFromString("SPACE");
-	static int space_hold = 0;
+	static bool space_hold = false;
+	static uint32_t space_start = 0;
 	static bool space_down = false;
+	const uint32_t now_c = TheC64->CycleCounter();
 	if (! ESP32_VKbdVisible() && webjoy_space()) {
-		space_hold = 3;
+		space_hold = true;
+		space_start = now_c;
+	} else if (space_hold && now_c - space_start >= 3 * TOTAL_RASTERS * CYCLES_PER_LINE) {
+		space_hold = false;
 	}
-	bool down = space_hold > 0;
-	if (space_hold > 0) --space_hold;
+	bool down = space_hold;
 	if (down != space_down && space_kc >= 0 && space_kc < 64) {
 		set_key(key_matrix, rev_matrix, space_kc, down);
 		space_down = down;
