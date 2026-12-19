@@ -11,6 +11,8 @@
  *    - SHIFT, C=, CTRL: FIRE przelacza (zatrzask), dzialaja z nastepnym klawiszem
  *    - gdy klawiatura jest widoczna, joystick nie trafia do C64
  *  Rysowana kolorami C64 do wlasnego bufora; lcd_ESP32.cpp naklada ja na obraz.
+ *  Dwa bufory (jak obraz C64): emulator rysuje do zapasowego, LCD czyta pokazywany,
+ *  wiec LCD nigdy nie wysyla klawiatury w polowie rysowania (artefakty przy wciskaniu).
  *
  *  Strona WWW "Klawiatura": WebSocket "K:<16 cyfr hex>" = maska wcisnietych
  *  klawiszy (bit = kod klawisza C64 0..63, jak c64_key_names w C64.cpp),
@@ -146,9 +148,14 @@ static uint32_t prev_buttons = 0;
 static int repeat_count = 0;
 static bool dirty = true;
 
-// Overlay bitmap (palette indexes, OV_CLEAR = transparent), drawn here, shown by lcd_ESP32.cpp
+// Overlay bitmap (palette indexes, OV_CLEAR = transparent), drawn here, shown by lcd_ESP32.cpp.
+// Double buffer: the emulator task (core 1) draws into ov (back buffer), the LCD task (core 0)
+// reads ov_front. ov_reading = buffer the LCD is sending now (nullptr = none).
 static constexpr uint8_t OV_CLEAR = 0xff;
-static uint8_t * ov = nullptr;
+static uint8_t * ov_buf[2] = { nullptr, nullptr };
+static uint8_t * ov = nullptr;					// back buffer: draw_overlay() draws here
+static std::atomic<uint8_t *> ov_front{nullptr};	// finished keyboard, shown by the LCD
+static std::atomic<const uint8_t *> ov_reading{nullptr};
 static int ov_w = 0, ov_h = 0, ov_y = 0, unit = 16;
 static std::atomic<bool> ov_show{false};
 
@@ -241,18 +248,24 @@ static void show(bool on)
 		ov_w = w;
 		ov_h = NROWS * unit + 4;
 		ov_y = h - ov_h;		// bottom of the LCD picture
-		ov = (uint8_t *) heap_caps_malloc(ov_w * ov_h, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-		if (ov == nullptr) ov = (uint8_t *) malloc(ov_w * ov_h);
-		if (ov == nullptr) {
+		for (auto & b : ov_buf) {
+			b = (uint8_t *) heap_caps_malloc(ov_w * ov_h, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+			if (b == nullptr) b = (uint8_t *) malloc(ov_w * ov_h);
+		}
+		if (ov_buf[0] == nullptr || ov_buf[1] == nullptr) {
+			free(ov_buf[0]);
+			free(ov_buf[1]);
+			ov_buf[0] = ov_buf[1] = nullptr;
 			LOGE("klaw", "BLAD: brak pamieci na klawiature ekranowa\n");
 			return;
 		}
+		ov = ov_buf[0];
 	}
 	visible = on;
 	latched = 0;
 	pressed_code = -1;
 	dirty = true;
-	ov_show = on;
+	if (! on) ov_show = false;		// on: shown after the first finished picture (ESP32_VKbdFrame)
 	LOGF_KBD("klawiatura na LCD %s\n", on ? "wlaczona" : "wylaczona");
 }
 
@@ -306,20 +319,47 @@ void ESP32_VKbdFrame(uint32_t buttons)
 		dirty = true;
 	}
 
-	if (dirty && ov != nullptr) {
+	// Draw into the back buffer only when the LCD is not sending it (it can still be sending
+	// the previous picture); else try again in the next frame. Then the finished picture
+	// becomes the shown one and the other buffer the new back buffer.
+	if (dirty && ov != nullptr && ov_reading.load() != ov) {
 		draw_overlay();
 		dirty = false;
+		ov_front = ov;
+		ov = (ov == ov_buf[0]) ? ov_buf[1] : ov_buf[0];
+		ov_show = true;
 	}
 }
 
-// Overlay for lcd_ESP32.cpp: lines y0..y0+h-1 of the LCD picture, OV_CLEAR = C64 picture
+// Overlay for lcd_ESP32.cpp: lines y0..y0+h-1 of the LCD picture, OV_CLEAR = C64 picture.
+// The buffer stays reserved for the LCD until ESP32_VKbdOverlayDone().
 const uint8_t * ESP32_VKbdOverlay(int & y0, int & w, int & h)
 {
-	if (! ov_show || ESP32_NavOpen || ov == nullptr) return nullptr;
+	if (! ov_show || ESP32_NavOpen) return nullptr;
+	// Mark the buffer as read, then check that it is still the shown one: if the emulator
+	// swapped in between, it may already draw into it, so take the new one (all atomics
+	// are seq_cst, so either the emulator sees ov_reading or we see the new ov_front)
+	const uint8_t * p = ov_front.load();
+	while (true) {
+		ov_reading = p;
+		const uint8_t * q = ov_front.load();
+		if (q == p) break;
+		p = q;
+	}
+	if (p == nullptr) {
+		ov_reading = nullptr;
+		return nullptr;
+	}
 	y0 = ov_y;
 	w = ov_w;
 	h = ov_h;
-	return ov;
+	return p;
+}
+
+// LCD has sent the frame: the overlay buffer can be drawn again
+void ESP32_VKbdOverlayDone()
+{
+	ov_reading = nullptr;
 }
 
 

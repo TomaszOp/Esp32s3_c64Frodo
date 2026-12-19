@@ -43,6 +43,7 @@ static void dump(const std::string & name) {
 		uint16_t c = last_pal[ix]; c = (c>>8)|(c<<8);
 		uint8_t rgb[3] = { uint8_t(((c>>11)&31)<<3), uint8_t(((c>>5)&63)<<2), uint8_t((c&31)<<3) }; fwrite(rgb,3,1,f);
 	}
+	ESP32_VKbdOverlayDone();
 	fclose(f); printf("[test] dump %s\n", name.c_str());
 }
 bool dbg_on=false;

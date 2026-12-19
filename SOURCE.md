@@ -59,6 +59,11 @@ blocks, ESP32 hardware code lives in separate `*_ESP32.*` files.
 Double buffering removes tearing (seen as horizontal stripes in Giana Sisters) because the LCD never reads a buffer
 that VIC is drawing into.
 
+The on-screen keyboard overlay (`vkbd_ESP32.cpp`) has its own double buffer (2 x ~27 KB in PSRAM). The emulator task draws
+a changed keyboard into the back buffer and then makes it the shown one; the LCD task marks the buffer it is sending
+(`ESP32_VKbdOverlay` ... `ESP32_VKbdOverlayDone`), and the emulator never draws into that one (it waits a frame). Before,
+one buffer was redrawn while the LCD was sending it, which showed artifacts when keys were moved or pressed (web PAD, buttons).
+
 ### Sound
 
 `SID.cpp` computes samples (filters in `float`, the ESP32-S3 FPU is single precision) at `ESP32_SAMPLE_FREQ` 22050 Hz.
@@ -314,6 +319,11 @@ jest w osobnych plikach `*_ESP32.*`.
 4. Przy SPI 40 MHz LCD pokazuje ok. 30 klatek/s, przy 80 MHz ok. 50; emulator ma stale 50 klatek/s.
 
 Podwójny bufor usuwa rozrywanie obrazu (poziome pasy w Giana Sisters), bo LCD nigdy nie czyta bufora, do którego rysuje VIC.
+
+Nakładka klawiatury ekranowej (`vkbd_ESP32.cpp`) ma własny podwójny bufor (2 x ok. 27 KB w PSRAM). Zadanie emulatora rysuje
+zmienioną klawiaturę do bufora zapasowego i dopiero wtedy robi z niego bufor pokazywany; zadanie LCD oznacza bufor, który
+wysyła (`ESP32_VKbdOverlay` ... `ESP32_VKbdOverlayDone`), a emulator nigdy do niego nie rysuje (czeka klatkę). Wcześniej
+jeden bufor był przerysowywany w trakcie wysyłania na LCD, co dawało artefakty przy przesuwaniu i wciskaniu klawiszy (PAD WWW, przyciski).
 
 ### Dźwięk
 

@@ -217,6 +217,7 @@ static void lcd_task(void *)
 			b ^= 1;
 		}
 		lcd.endWrite();
+		ESP32_VKbdOverlayDone();	// keyboard buffer free for the emulator again
 		lcd_frames++;
 		lcd_busy = false;
 

@@ -62,6 +62,7 @@ bool ESP32_VKbdVisible();
 void ESP32_VKbdFrame(uint32_t buttons);		// co klatke: przyciski IN_* (krzyzak, A, B)
 void ESP32_VKbdKeys(uint8_t * key_matrix, uint8_t * rev_matrix);
 const uint8_t * ESP32_VKbdOverlay(int & y0, int & w, int & h);	// dla LCD, 0xff = przezroczyste
+void ESP32_VKbdOverlayDone();				// LCD wyslal klatke: bufor klawiatury znow wolny
 void ESP32_WebKeys(uint64_t mask);		// strona Klawiatura: bity = kody klawiszy C64 0..63
 void ESP32_WebRestore();				// RESTORE (NMI)
 void ESP32_PollKeyboard(uint8_t * key_matrix, uint8_t * rev_matrix);	// B/SELECT/START -> klawisze C64
