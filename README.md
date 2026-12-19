@@ -67,7 +67,7 @@ MENU pauses the emulation and opens the menu over the darkened game picture.
 | **Games** | file browser of `games/` with folders and pages (LEFT/RIGHT). Choose a file to get the actions below |
 | **Disk directory** | lists files on the inserted disk; the chosen one starts with `LOAD"name",8,1` + `RUN` |
 | **Restart (autostart)** | reset and start the inserted media again |
-| **Eject / change media** | eject disk (drive 8), eject tape, remove cartridge (reset), eject all and reset |
+| **Eject / change media** | eject disk (drive 8), eject tape, remove cartridge (reset), eject all and reset, save startup state |
 | **Save state** / **Load state** | 4 slots per game (`saves/<game>_<n>.fss`, about 70 KB each); SELECT deletes a slot |
 | **Reset (BASIC)** | C64 reset to BASIC |
 | **Settings** | see below |
@@ -104,7 +104,10 @@ Actions after choosing a game file:
 | Language | Polski / English (NAV and the web page) |
 | Save settings now | writes `frodo.cfg` and `esp32.cfg` (also saved when NAV closes) |
 
-The last inserted disk is kept in `frodo.cfg` and inserted again after power-up.
+Inserting or ejecting media (disk, tape, cartridge) is not saved. **Eject / change media → Save startup state** writes the
+media inserted now to `frodo.cfg`; after power-up they are inserted again (a cartridge also starts). Saving settings
+keeps the media saved last. To start with nothing inserted, eject all and choose Save startup state. A `.prg` is never
+restored (it is loaded into RAM, not a medium).
 
 ### On-screen keyboard (LCD)
 
@@ -274,7 +277,7 @@ MENU zatrzymuje emulację i otwiera menu na przyciemnionym obrazie gry.
 | **Gry** | przeglądarka katalogu `games/` z podkatalogami i stronami (LEWO/PRAWO). Wybór pliku daje akcje opisane niżej |
 | **Katalog dyskietki** | lista plików na włożonej dyskietce; wybrany startuje przez `LOAD"nazwa",8,1` + `RUN` |
 | **Uruchom ponownie (autostart)** | reset i ponowny start włożonego nośnika |
-| **Wysuń / zmień nośnik** | wysuń dyskietkę (stacja 8), wysuń taśmę, wyjmij cartridge (reset), wysuń wszystko i reset |
+| **Wysuń / zmień nośnik** | wysuń dyskietkę (stacja 8), wysuń taśmę, wyjmij cartridge (reset), wysuń wszystko i reset, zapisz stan uruchomienia |
 | **Zapisz stan** / **Wczytaj stan** | 4 sloty na grę (`saves/<gra>_<n>.fss`, ok. 70 KB); SELECT usuwa slot |
 | **Reset (BASIC)** | reset C64 do BASIC-a |
 | **Ustawienia** | opis niżej |
@@ -311,7 +314,10 @@ Akcje po wyborze pliku gry:
 | Język / Language | Polski / English (NAV i strona WWW) |
 | Zapisz ustawienia teraz | zapisuje `frodo.cfg` i `esp32.cfg` (zapis jest też przy zamknięciu NAV) |
 
-Ostatnio włożona dyskietka zostaje w `frodo.cfg` i jest wkładana po włączeniu zasilania.
+Włożenie ani wysunięcie nośnika (dyskietka, taśma, cartridge) nie jest zapisywane. **Wysuń / zmień nośnik → Zapisz stan
+uruchomienia** zapisuje włożone teraz nośniki do `frodo.cfg`; po włączeniu zasilania są wkładane ponownie (cartridge od razu
+startuje). Zapis ustawień zostawia nośniki zapisane ostatnio. Żeby startować bez nośników: wysuń wszystko i wybierz Zapisz
+stan uruchomienia. Plik `.prg` nigdy nie jest przywracany (jest wczytywany do RAM, to nie nośnik).
 
 ### Klawiatura na ekranie (LCD)
 

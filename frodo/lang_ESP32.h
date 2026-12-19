@@ -73,6 +73,7 @@ enum {
 	X(L_EJECT_TAPE,     "Wysun tasme",                          "Eject tape") \
 	X(L_EJECT_CART,     "Wyjmij cartridge (reset)",             "Remove cartridge (reset)") \
 	X(L_EJECT_ALL,      "Wysun wszystko i reset",               "Eject all and reset") \
+	X(L_EJECT_SAVE,     "Zapisz stan uruchomienia",             "Save startup state") \
 	/* ---- ustawienia ---- */ \
 	X(L_SET_HELP,       "</>=zmien  A=zmien/OK  B=wstecz",      "</>=change  A=change/OK  B=back") \
 	X(L_SET_VOLUME,     "Glosnosc",                             "Volume") \

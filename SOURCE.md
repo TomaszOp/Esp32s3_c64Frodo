@@ -100,6 +100,10 @@ game frame. Generic list widget (title, items, values, help line, pages). Game h
 Autostart uses Frodo's ROM patch; for a file chosen from the disk directory `C64.cpp` types `LOAD"name",8,1`.
 Snapshots use Frodo's `SaveSnapshot` / `LoadSnapshot`. Settings go to `frodo.cfg` (Frodo prefs) and `esp32.cfg`
 (`volume`, `mute`, `brightness`, `emul1541`, `lang`).
+Media in `frodo.cfg` (`DrivePath8..11`, `TapePath`, `Cartridge`) are the "startup state" (`startup_media` in
+`nav_ESP32.cpp`): read at boot in `ESP32_NavLoadSettings()`, changed only by Eject / change media → Save startup state.
+`save_settings()` writes the current prefs with these media instead of the inserted ones (and `LoadProgram` empty), so
+inserting / ejecting is never saved by the way (before, any settings save also stored the inserted cartridge).
 
 ### WiFi and web server (`wifi_ESP32.cpp`)
 
@@ -369,6 +373,11 @@ gry. Ogólna lista (tytuł, pozycje, wartości, linia pomocy, strony). Obsługa 
 Autostart używa łatki ROM z Frodo; dla pliku wybranego z katalogu dyskietki `C64.cpp` wpisuje `LOAD"nazwa",8,1`.
 Zapisy stanu przez `SaveSnapshot` / `LoadSnapshot` z Frodo. Ustawienia trafiają do `frodo.cfg` (ustawienia Frodo) i
 `esp32.cfg` (`volume`, `mute`, `brightness`, `emul1541`, `lang`).
+Nośniki w `frodo.cfg` (`DrivePath8..11`, `TapePath`, `Cartridge`) to „stan uruchomienia” (`startup_media`
+w `nav_ESP32.cpp`): wczytywany przy starcie w `ESP32_NavLoadSettings()`, zmieniany tylko przez Wysuń / zmień nośnik →
+Zapisz stan uruchomienia. `save_settings()` zapisuje bieżące ustawienia z tymi nośnikami zamiast włożonych (i pustym
+`LoadProgram`), więc włożenie / wysunięcie nigdy nie zapisuje się przy okazji (wcześniej każdy zapis ustawień zapisywał
+też włożony cartridge).
 
 ### WiFi i serwer WWW (`wifi_ESP32.cpp`)
 

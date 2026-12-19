@@ -58,6 +58,23 @@ static int set_brightness = 10;		// 1..10
 static bool set_emul1541 = EMUL_1541_PROC;
 static bool settings_dirty = false;
 
+// Media written to frodo.cfg (restored after power-up). Inserting / ejecting media does
+// not change them; only "Save startup state" (Eject / change media) does. Read from
+// frodo.cfg at boot (ESP32_NavLoadSettings), so saving other settings keeps them.
+struct StartupMedia {
+	std::string drive[4];
+	std::string tape;
+	std::string cartridge;
+};
+static StartupMedia startup_media;
+
+static void startup_media_from_prefs()
+{
+	for (int i = 0; i < 4; ++i) startup_media.drive[i] = ThePrefs.DrivePath[i];
+	startup_media.tape = ThePrefs.TapePath;
+	startup_media.cartridge = ThePrefs.CartridgePath;
+}
+
 static int brightness_pwm(int level)
 {
 	return level * LCD_BRIGHTNESS / 10;
@@ -71,7 +88,13 @@ static void save_settings()
 		        ESP32_AudioGetVolume(), ESP32_AudioGetMute() ? 1 : 0, set_brightness, set_emul1541 ? 1 : 0, ESP32_LangCode());
 		fclose(f);
 	}
-	ThePrefs.Save(PREFS_FILE);
+	// Current settings, but the media saved last with "Save startup state", not the inserted ones
+	auto p = std::make_unique<Prefs>(ThePrefs);
+	for (int i = 0; i < 4; ++i) p->DrivePath[i] = startup_media.drive[i];
+	p->TapePath = startup_media.tape;
+	p->CartridgePath = startup_media.cartridge;
+	p->LoadProgram.clear();		// .prg is loaded into RAM, it is not a medium (cleared at boot anyway)
+	p->Save(PREFS_FILE);
 	settings_dirty = false;
 	LOGF_NAV("ustawienia zapisane (%s, %s)\n", SETTINGS_FILE, PREFS_FILE);
 }
@@ -127,6 +150,11 @@ void ESP32_NavLoadSettings()
 	ThePrefs.Emul1541Proc = emul1541_for(ThePrefs.DrivePath[0]);
 	ThePrefs.AutoStart = false;
 	ThePrefs.LoadProgram.clear();
+	startup_media_from_prefs();		// media from frodo.cfg = startup state
+	LOGF_NAV("nosniki startowe: dysk %s, tasma %s, cartridge %s\n",
+	         startup_media.drive[0].empty() ? "-" : startup_media.drive[0].c_str(),
+	         startup_media.tape.empty() ? "-" : startup_media.tape.c_str(),
+	         startup_media.cartridge.empty() ? "-" : startup_media.cartridge.c_str());
 }
 
 
@@ -827,7 +855,19 @@ static int eject_screen()
 	l.items.push_back({T(L_EJECT_TAPE), short_name(ThePrefs.TapePath, 16), ! ThePrefs.TapePath.empty()});
 	l.items.push_back({T(L_EJECT_CART), short_name(ThePrefs.CartridgePath, 16), ! ThePrefs.CartridgePath.empty()});
 	l.items.push_back({T(L_EJECT_ALL)});
-	int r = l.run();
+	l.items.push_back({T(L_EJECT_SAVE)});
+	int r;
+	while ((r = l.run()) == 4) {
+		// Save startup state: the media inserted now are written to frodo.cfg and inserted
+		// again after power-up (a cartridge also starts again); other settings are saved too
+		startup_media_from_prefs();
+		save_settings();
+		LOGF_NAV("stan uruchomienia zapisany: dysk %s, tasma %s, cartridge %s\n",
+		         startup_media.drive[0].empty() ? "-" : startup_media.drive[0].c_str(),
+		         startup_media.tape.empty() ? "-" : startup_media.tape.c_str(),
+		         startup_media.cartridge.empty() ? "-" : startup_media.cartridge.c_str());
+		l.message = T(L_SAVED);
+	}
 	if (r < 0) return r;
 
 	auto p = std::make_unique<Prefs>(ThePrefs);
