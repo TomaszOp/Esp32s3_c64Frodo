@@ -575,7 +575,7 @@ std::string ESP32_WiFiInfo()
 	switch (wifi_state) {
 		case WI_ERR:    return T(L_WIFI_ERR);
 		case WI_AP_ERR: return T(L_WIFI_AP_ERR);
-		case WI_STA:    return std::string(T(L_WIFI_NET)) + " " + wifi_detail;
+		case WI_STA:    return wifi_detail;		// "<ssid>, http://<ip>" (no word "network": must fit NAV Info)
 		case WI_AP:     return std::string("AP ") + wifi_detail;
 		default:        return T(L_WIFI_STARTING);
 	}

@@ -970,6 +970,8 @@ static int info_screen()
 	std::vector<std::string> lines = {
 		std::string(VERSION_STRING) + T(L_INFO_ON),
 		"(C) Christian Bauer, GNU GPL v2",
+		"port TomaszOp",
+		"github.com/TomaszOp/Esp32s3_c64Frodo",		// full https:// URL does not fit (max 38 chars)
 		mem,
 		rom("Kernal: ", roms.KernalROMPath),
 		rom("1541:   ", roms.DriveROMPath),
@@ -980,6 +982,12 @@ static int info_screen()
 		std::string("START=") + BTN_START_KEY + T(L_INFO_SOUND),
 		"WiFi: " + ESP32_WiFiInfo(),
 	};
+	// Long SSID: drop "http://" so the address still fits on the line
+	std::string & w = lines.back();
+	if (w.size() > (size_t) cols - 2) {
+		auto h = w.find("http://");
+		if (h != std::string::npos) w.erase(h, 7);
+	}
 	return show_text(T(L_M_INFO), lines);
 }
 

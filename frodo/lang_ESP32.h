@@ -98,7 +98,6 @@ enum {
 	X(L_WIFI_STARTING,  "uruchamianie...",                      "starting...") \
 	X(L_WIFI_ERR,       "blad startu",                          "start error") \
 	X(L_WIFI_AP_ERR,    "blad AP",                              "AP error") \
-	X(L_WIFI_NET,       "siec",                                 "network") \
 	/* ---- odpowiedzi serwera WWW ---- */ \
 	X(L_W_BAD_DIR,      "zly katalog",                          "bad folder") \
 	X(L_W_NO_DIR,       "brak katalogu",                        "no such folder") \
