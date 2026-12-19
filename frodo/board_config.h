@@ -176,11 +176,11 @@
 #define LOG_LCD      "lcd"		// panel, rozdzielczosc, SPI / EN: panel, resolution, SPI
 #define LOG_AUDIO    "audio"	// I2S, MUTE wlaczony / wylaczony / EN: I2S, mute on / off
 #define LOG_INPUT    "input"	// piny przyciskow przy starcie / EN: button pins at boot
-#define LOG_KBD      "klaw"		// klawiatura na LCD wlaczona / wylaczona / EN: LCD keyboard on / off
-#define LOG_NAV      "nav"		// menu NAV: otwarte/zamkniete, start gier, zapisy stanu, ustawienia, jezyk / EN: NAV open/closed, games started, save states, settings, language
+//#define LOG_KBD      "klaw"		// klawiatura na LCD wlaczona / wylaczona / EN: LCD keyboard on / off
+//#define LOG_NAV      "nav"		// menu NAV: otwarte/zamkniete, start gier, zapisy stanu, ustawienia, jezyk / EN: NAV open/closed, games started, save states, settings, language
 #define LOG_WIFI     "wifi"		// WiFi: siec, adres, wgrywanie / usuwanie plikow, polaczenie strony / EN: network, address, file upload / delete, web page connected
 #define LOG_FRODO    "frodo"	// komunikaty emulatora Frodo (start C64, powiadomienia) / EN: Frodo emulator messages (C64 start, notifications)
-#define LOG_1541     "1541"		// dioda stacji 1541 (ON/OFF przy kazdej zmianie - duzo linii przy wczytywaniu) / EN: 1541 drive LED (ON/OFF on every change - many lines while loading)
+//#define LOG_1541     "1541"		// dioda stacji 1541 (ON/OFF przy kazdej zmianie - duzo linii przy wczytywaniu) / EN: 1541 drive LED (ON/OFF on every change - many lines while loading)
 #define LOG_STAT     "stat"		// co LOG_INTERVAL_MS: klatki/s, predkosc C64, LCD kl/s, wolna SRAM / EN: every LOG_INTERVAL_MS: frames/s, C64 speed, LCD fps, free SRAM
 #define LOG_INTERVAL_MS  3000	//   co ile log [stat] (ms) / EN: [stat] interval (ms)
 //#define LOG_SCREEN   "ekran"	// tekst z ekranu C64 ($0400), sprawdzany co 1 s, wypisany gdy sie zmieni / EN: C64 text screen, checked every 1 s, printed when it changes
@@ -188,7 +188,7 @@
 #define LOG_ERRORS           1	// bledy i ostrzezenia (BLAD / UWAGA) z kazdej grupy, nawet gdy grupa jest wylaczona / EN: errors and warnings of every group, even when the group is off
 
 // ---------------------------------------------------------------- klawiatura C64 / EN: C64 keyboard
-#define SERIAL_KEYBOARD      1		// 1 = tekst wpisany w konsoli (UART / USB) trafia do klawiatury C64, 0 = wylaczone / EN: 1 = text typed in the serial console goes to the C64 keyboard, 0 = off
-#define EMUL_1541_PROC       1		// 1 = pelna emulacja procesora 1541 (wolniej przy wczytywaniu) / EN: 1 = full 1541 CPU emulation (slower loading)
+#define SERIAL_KEYBOARD      0		// 1 = tekst wpisany w konsoli (UART / USB) trafia do klawiatury C64, 0 = wylaczone / EN: 1 = text typed in the serial console goes to the C64 keyboard, 0 = off
+#define EMUL_1541_PROC       0		// 1 = pelna emulacja procesora 1541 (wolniej przy wczytywaniu) / EN: 1 = full 1541 CPU emulation (slower loading)
 
 #endif // ndef BOARD_CONFIG_H
