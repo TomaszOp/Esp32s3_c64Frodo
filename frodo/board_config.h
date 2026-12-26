@@ -105,9 +105,9 @@
 #define AUDIO_VOLUME_DEFAULT 9		// glosnosc 0..12 (zmiana w NAV -> Ustawienia) / EN: volume 0..12 (change in NAV -> Settings)
 
 // ---------------------------------------------------------------- jezyk / EN: language
-// Jezyk NAV i strony WWW: LANG_PL albo LANG_EN (napisy: lang_ESP32.h, webpage_lang_ESP32.h).
+// Jezyk NAV i strony WWW: LANG_PL, LANG_EN, LANG_ES, LANG_FR, LANG_DE albo LANG_CS (napisy: lang_xx.h).
 // To jest jezyk domyslny: gdy w esp32.cfg jest "lang = ..." (zmiana w NAV -> Ustawienia), wygrywa esp32.cfg.
-// EN: language of NAV and the web page: LANG_PL or LANG_EN (strings: lang_ESP32.h, webpage_lang_ESP32.h).
+// EN: language of NAV and the web page: LANG_PL, LANG_EN, LANG_ES, LANG_FR, LANG_DE or LANG_CS (strings: lang_xx.h).
 //     This is the default: when esp32.cfg has "lang = ..." (changed in NAV -> Settings), esp32.cfg wins.
 #define UI_LANGUAGE      LANG_PL
 
@@ -153,9 +153,9 @@
 #define SAVES_DIR       FS_MOUNT_POINT "/saves"		// zapisy stanu z NAV / EN: save states from NAV
 #define NAV_SAVE_SLOTS   4
 
-// 1 = gdy brak plikow, uzyj ROM-ow wbudowanych w kod (frodoPc/src/*_ROM.h trzeba
+// 1 = gdy brak plikow, uzyj ROM-ow wbudowanych w kod (src/*_ROM.h z github.com/cebix/frodo4 trzeba
 //     wtedy skopiowac do frodo/); 0 = tylko pliki z data/roms
-// EN: 1 = when ROM files are missing, use ROMs built into the code (copy frodoPc/src/*_ROM.h
+// EN: 1 = when ROM files are missing, use ROMs built into the code (copy src/*_ROM.h from github.com/cebix/frodo4
 //     to frodo/ first); 0 = only files from data/roms
 #define FRODO_BUILTIN_ROMS 0
 

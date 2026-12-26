@@ -57,7 +57,6 @@ static bool wifi_ok = false;
 
 
 #include "webpage_ESP32.h"
-#include "webpage_lang_ESP32.h"
 
 static std::string page_html;	// PAGE with key names from board_config.h
 
@@ -147,7 +146,7 @@ static esp_err_t send_text(httpd_req_t * req, const char * status, const char * 
  *  Handlers
  */
 
-// Page in the language set in NAV: %LANG% -> "pl"/"en", %LANGJSON% -> texts from webpage_lang_ESP32.h
+// Page in the language set in NAV: %LANG% -> "pl", "en", ..., %LANGJSON% -> WWW(...) texts from lang_xx.h
 static esp_err_t h_root(httpd_req_t * req)
 {
 	httpd_resp_set_type(req, "text/html; charset=utf-8");
@@ -162,7 +161,7 @@ static esp_err_t h_root(httpd_req_t * req)
 		}
 		httpd_resp_send_chunk(req, p.data() + pos, q - pos);
 		if (p.compare(q, 10, "%LANGJSON%") == 0) {
-			const char * j = ESP32_Lang == LANG_EN ? WEB_LANG_EN : WEB_LANG_PL;
+			const char * j = ESP32_LangWebJson();
 			httpd_resp_send_chunk(req, j, strlen(j));
 			q += 10;
 		} else if (p.compare(q, 6, "%LANG%") == 0) {
