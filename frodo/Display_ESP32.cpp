@@ -2,7 +2,7 @@
  *  Display_ESP32.cpp - obraz C64 na ESP32-S3 (zamiast Display.cpp z SDL)
  *
  *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
- *  Na podstawie frodoPc/src/Display.cpp, Frodo Copyright (C) Christian Bauer, GPL v2
+ *  Na podstawie src/Display.cpp, Frodo (github.com/cebix/frodo4) Copyright (C) Christian Bauer, GPL v2 lub nowsza
  *
  *  VIC rysuje do bufora 8-bitowego (DISPLAY_X x DISPLAY_Y = 384x272).
  *  Update() przekazuje gotowa klatke do ESP32_DisplayFrame() (lcd_ESP32.cpp).

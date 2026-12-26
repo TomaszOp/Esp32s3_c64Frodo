@@ -15,7 +15,8 @@
  *  Opcje: gry z GAMES_DIR (LittleFS albo karta SD) (.d64 .g64 .x64 .t64 .prg .crt .tap),
  *  katalog dyskietki, zmiana / wysuwanie nosnikow, zapis / odczyt stanu
  *  (4 sloty na gre), reset, ustawienia (frodo.cfg + esp32.cfg), info.
- *  Napisy PL/EN: lang_ESP32.h (jezyk: Ustawienia -> Jezyk, zapis w esp32.cfg).
+ *  Napisy: lang_xx.h (lista: lang_ESP32.h, jezyk: Ustawienia -> Jezyk, zapis w esp32.cfg).
+ *  Teksty sa w UTF-8, litery ze znakami diakrytycznymi: navfont_ESP32.h.
  */
 
 #include "sysdeps.h"
@@ -29,6 +30,7 @@
 #include "esp32_platform.h"
 #include "MenuFont.h"
 #include "lang_ESP32.h"
+#include "navfont_ESP32.h"
 
 #include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
@@ -58,6 +60,23 @@ static int set_brightness = 10;		// 1..10
 static bool set_emul1541 = EMUL_1541_PROC;
 static bool settings_dirty = false;
 
+// Media written to frodo.cfg (restored after power-up). Inserting / ejecting media does
+// not change them; only "Save startup state" (Eject / change media) does. Read from
+// frodo.cfg at boot (ESP32_NavLoadSettings), so saving other settings keeps them.
+struct StartupMedia {
+	std::string drive[4];
+	std::string tape;
+	std::string cartridge;
+};
+static StartupMedia startup_media;
+
+static void startup_media_from_prefs()
+{
+	for (int i = 0; i < 4; ++i) startup_media.drive[i] = ThePrefs.DrivePath[i];
+	startup_media.tape = ThePrefs.TapePath;
+	startup_media.cartridge = ThePrefs.CartridgePath;
+}
+
 static int brightness_pwm(int level)
 {
 	return level * LCD_BRIGHTNESS / 10;
@@ -71,7 +90,13 @@ static void save_settings()
 		        ESP32_AudioGetVolume(), ESP32_AudioGetMute() ? 1 : 0, set_brightness, set_emul1541 ? 1 : 0, ESP32_LangCode());
 		fclose(f);
 	}
-	ThePrefs.Save(PREFS_FILE);
+	// Current settings, but the media saved last with "Save startup state", not the inserted ones
+	auto p = std::make_unique<Prefs>(ThePrefs);
+	for (int i = 0; i < 4; ++i) p->DrivePath[i] = startup_media.drive[i];
+	p->TapePath = startup_media.tape;
+	p->CartridgePath = startup_media.cartridge;
+	p->LoadProgram.clear();		// .prg is loaded into RAM, it is not a medium (cleared at boot anyway)
+	p->Save(PREFS_FILE);
 	settings_dirty = false;
 	LOGF_NAV("ustawienia zapisane (%s, %s)\n", SETTINGS_FILE, PREFS_FILE);
 }
@@ -127,6 +152,11 @@ void ESP32_NavLoadSettings()
 	ThePrefs.Emul1541Proc = emul1541_for(ThePrefs.DrivePath[0]);
 	ThePrefs.AutoStart = false;
 	ThePrefs.LoadProgram.clear();
+	startup_media_from_prefs();		// media from frodo.cfg = startup state
+	LOGF_NAV("nosniki startowe: dysk %s, tasma %s, cartridge %s\n",
+	         startup_media.drive[0].empty() ? "-" : startup_media.drive[0].c_str(),
+	         startup_media.tape.empty() ? "-" : startup_media.tape.c_str(),
+	         startup_media.cartridge.empty() ? "-" : startup_media.cartridge.c_str());
 }
 
 
@@ -233,15 +263,27 @@ static uint8_t ascii_to_screen(uint8_t c)
 	}
 }
 
-static void draw_char(int col, int row, char ch, uint8_t fg, uint8_t bg)
+// 8x8 pattern of a character (Unicode); letters with diacritics: navfont_ESP32.h
+static void get_glyph(uint32_t ch, uint8_t * rows)
 {
-	uint8_t c = (uint8_t) ch;
-	const uint8_t * glyph;
-	if (TheC64->Char != nullptr) {
-		glyph = TheC64->Char + 0x800 + ascii_to_screen(c) * 8;	// C64 font from the char ROM
-	} else {
-		glyph = menu_font + (c < 128 ? c : '?') * 8;
+	if (const NavGlyph * g = NavFindGlyph(ch)) {
+		memcpy(rows, g->rows, 8);
+		return;
 	}
+	const NavAccent * a = NavFindAccent(ch);
+	const uint8_t c = a ? a->base : (ch < 128 ? ch : '?');
+	if (TheC64->Char != nullptr) {
+		memcpy(rows, TheC64->Char + 0x800 + ascii_to_screen(c) * 8, 8);	// C64 font from the char ROM
+	} else {
+		memcpy(rows, menu_font + c * 8, 8);
+	}
+	if (a) NavAddMark(rows, a->base, a->mark);
+}
+
+static void draw_char(int col, int row, uint32_t ch, uint8_t fg, uint8_t bg)
+{
+	uint8_t glyph[8];
+	get_glyph(ch, glyph);
 	uint8_t * p = nav_buf + (oy + row * 8) * DISPLAY_X + ox + col * 8;
 	for (int y = 0; y < 8; ++y) {
 		uint8_t bits = glyph[y];
@@ -252,13 +294,20 @@ static void draw_char(int col, int row, char ch, uint8_t fg, uint8_t bg)
 	}
 }
 
-// Text in one row, padded with spaces to width (0 = to the end of the row)
+// Number of characters (columns) of a UTF-8 text
+static int text_width(const std::string & s)
+{
+	return NavTextWidth(s.c_str());
+}
+
+// Text (UTF-8) in one row, padded with spaces to width (0 = to the end of the row)
 static void draw_text(int col, int row, const std::string & s, uint8_t fg, uint8_t bg, int width = 0)
 {
 	if (row < 0 || row >= rows) return;
 	if (width == 0) width = cols - col;
+	const char * p = s.c_str();
 	for (int i = 0; i < width && col + i < cols; ++i) {
-		draw_char(col + i, row, i < (int) s.size() ? s[i] : ' ', fg, bg);
+		draw_char(col + i, row, *p ? NavNextChar(p) : ' ', fg, bg);
 	}
 }
 
@@ -359,7 +408,7 @@ struct ListScreen {
 			uint8_t bg = s ? COL_SEL_BG : COL_BG;
 			std::string line = " " + it.text;
 			if (! it.value.empty()) {
-				int pad = cols - 1 - (int) line.size() - (int) it.value.size();
+				int pad = cols - 1 - text_width(line) - text_width(it.value);
 				line += std::string(std::max(1, pad), ' ') + it.value;
 			}
 			draw_text(0, first + i, line, fg, bg);
@@ -435,11 +484,23 @@ static std::string base_name(const std::string & path)
 	return slash == std::string::npos ? path : path.substr(slash + 1);
 }
 
-static std::string short_name(const std::string & path, size_t max)
+// File name cut to max columns (characters, not bytes: names can have UTF-8 letters)
+static std::string short_name(const std::string & path, int max)
 {
 	std::string n = base_name(path);
-	if (n.size() > max) n = n.substr(0, max - 2) + "..";
+	if (text_width(n) > max) {
+		const char * p = n.c_str();
+		for (int i = 0; i < max - 2; ++i) NavNextChar(p);
+		n = n.substr(0, p - n.c_str()) + "..";
+	}
 	return n;
+}
+
+// "Disk:  name.d64" cut to one row
+static std::string media_line(LangString label, const std::string & path)
+{
+	const std::string l = T(label);
+	return l + (path.empty() ? std::string("-") : short_name(path, cols - 2 - text_width(l)));
 }
 
 static void apply_prefs(Prefs & p)
@@ -632,7 +693,8 @@ static int disk_directory_screen(const std::string & path)
 	}
 
 	ListScreen l;
-	l.title = std::string(T(L_DIR)) + ": " + short_name(path, cols - 16);
+	l.title = std::string(T(L_DIR)) + ": ";
+	l.title += short_name(path, cols - 7 - text_width(l.title));
 	l.header = { "\"" + disk_name + "\"" + T(L_DIR_PICK) };
 	for (auto & e : entries) {
 		char blk[8];
@@ -730,7 +792,7 @@ static int games_screen()
 		if (names.empty()) {
 			l.header = { T(L_NO_GAMES1), T(L_NO_GAMES2) };
 		} else {
-			char h[48];
+			char h[64];
 			snprintf(h, sizeof(h), T(L_GAMES_COUNT), (unsigned) files.size(), (unsigned) dirs.size());
 			l.header = { h };
 		}
@@ -823,11 +885,27 @@ static int eject_screen()
 {
 	ListScreen l;
 	l.title = T(L_EJECT_TITLE);
-	l.items.push_back({T(L_EJECT_DISK), short_name(ThePrefs.DrivePath[0], 16), ! ThePrefs.DrivePath[0].empty()});
-	l.items.push_back({T(L_EJECT_TAPE), short_name(ThePrefs.TapePath, 16), ! ThePrefs.TapePath.empty()});
-	l.items.push_back({T(L_EJECT_CART), short_name(ThePrefs.CartridgePath, 16), ! ThePrefs.CartridgePath.empty()});
+	auto medium = [&](LangString text, const std::string & path) {
+		// name in the space that is left after the text, not cut off by the edge of the screen
+		l.items.push_back({T(text), short_name(path, std::max(4, cols - 3 - NavTextWidth(T(text)))), ! path.empty()});
+	};
+	medium(L_EJECT_DISK, ThePrefs.DrivePath[0]);
+	medium(L_EJECT_TAPE, ThePrefs.TapePath);
+	medium(L_EJECT_CART, ThePrefs.CartridgePath);
 	l.items.push_back({T(L_EJECT_ALL)});
-	int r = l.run();
+	l.items.push_back({T(L_EJECT_SAVE)});
+	int r;
+	while ((r = l.run()) == 4) {
+		// Save startup state: the media inserted now are written to frodo.cfg and inserted
+		// again after power-up (a cartridge also starts again); other settings are saved too
+		startup_media_from_prefs();
+		save_settings();
+		LOGF_NAV("stan uruchomienia zapisany: dysk %s, tasma %s, cartridge %s\n",
+		         startup_media.drive[0].empty() ? "-" : startup_media.drive[0].c_str(),
+		         startup_media.tape.empty() ? "-" : startup_media.tape.c_str(),
+		         startup_media.cartridge.empty() ? "-" : startup_media.cartridge.c_str());
+		l.message = T(L_SAVED);
+	}
 	if (r < 0) return r;
 
 	auto p = std::make_unique<Prefs>(ThePrefs);
@@ -871,7 +949,7 @@ static int settings_screen()
 		l.items.push_back({T(L_SET_BRIGHT), bar(set_brightness, 10)});
 		l.items.push_back({T(L_SET_SPEED), ThePrefs.LimitSpeed ? "100%" : "turbo"});
 		l.items.push_back({T(L_SET_FASTRESET), yes(ThePrefs.FastReset)});
-		l.items.push_back({T(L_SET_LANG), T(L_LANG_NAME)});
+		l.items.push_back({T(L_SET_LANG), ESP32_LangName()});
 		l.items.push_back({T(L_SET_SAVE), ""});
 	};
 	refresh();
@@ -975,16 +1053,16 @@ static int info_screen()
 		mem,
 		rom("Kernal: ", roms.KernalROMPath),
 		rom("1541:   ", roms.DriveROMPath),
-		T(L_DISK) + (ThePrefs.DrivePath[0].empty() ? std::string("-") : short_name(ThePrefs.DrivePath[0], 28)),
-		T(L_TAPE) + (ThePrefs.TapePath.empty() ? std::string("-") : short_name(ThePrefs.TapePath, 28)),
-		T(L_CART) + (ThePrefs.CartridgePath.empty() ? std::string("-") : short_name(ThePrefs.CartridgePath, 28)),
+		media_line(L_DISK, ThePrefs.DrivePath[0]),
+		media_line(L_TAPE, ThePrefs.TapePath),
+		media_line(L_CART, ThePrefs.CartridgePath),
 		std::string(T(L_INFO_BUTTONS)) + BTN_B_KEY + " SEL=" + BTN_SELECT_KEY,
 		std::string("START=") + BTN_START_KEY + T(L_INFO_SOUND),
 		"WiFi: " + ESP32_WiFiInfo(),
 	};
 	// Long SSID: drop "http://" so the address still fits on the line
 	std::string & w = lines.back();
-	if (w.size() > (size_t) cols - 2) {
+	if (text_width(w) > cols - 2) {
 		auto h = w.find("http://");
 		if (h != std::string::npos) w.erase(h, 7);
 	}
@@ -1007,11 +1085,10 @@ static int main_menu()
 
 		ListScreen l;
 		l.title = "Frodo C64";
-		const int w = cols - 9;
 		l.header = {
-			T(L_DISK) + (dp.empty() ? std::string("-") : short_name(dp, w)),
-			T(L_TAPE) + (ThePrefs.TapePath.empty() ? std::string("-") : short_name(ThePrefs.TapePath, w)),
-			T(L_CART) + (ThePrefs.CartridgePath.empty() ? std::string("-") : short_name(ThePrefs.CartridgePath, w)),
+			media_line(L_DISK, dp),
+			media_line(L_TAPE, ThePrefs.TapePath),
+			media_line(L_CART, ThePrefs.CartridgePath),
 		};
 		l.items = {
 			{T(L_M_GAMES)},

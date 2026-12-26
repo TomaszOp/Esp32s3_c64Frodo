@@ -18,7 +18,7 @@
  *  Na gorze Joy 1 / Joy 2 / Pad sa skroty do przelaczania miedzy tymi stronami.
  *
  *  %BKEY% %SKEY% %TKEY% - nazwy klawiszy C64 pod B / SELECT / START (board_config.h)
- *  %LANG% %LANGJSON%    - jezyk z NAV i napisy z webpage_lang_ESP32.h (wstawia serwer)
+ *  %LANG% %LANGJSON%    - jezyk z NAV i napisy WWW(...) z lang_xx.h (wstawia serwer)
  *  Napisy: element z data-t="klucz" dostaje L.klucz, w JS t('klucz').
  */
 
@@ -223,7 +223,7 @@ line-height:1;display:flex;flex-direction:column;align-items:center;justify-cont
 </div>
 
 <script>
-// ---- jezyk (z NAV): napisy z webpage_lang_ESP32.h ----
+// ---- jezyk (z NAV): napisy WWW(...) z lang_xx.h ----
 const L=%LANGJSON%;
 const t=k=>L[k]!==undefined?L[k]:k;
 const tt=k=>{const d=document.createElement('textarea');d.innerHTML=t(k);return d.value;};	// bez znacznikow HTML (prompt, confirm)
