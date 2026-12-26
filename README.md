@@ -4,7 +4,7 @@
 
 > Source code internals and the list of changes against the original Frodo: [SOURCE.md](SOURCE.md)
 >
-> Folders: `frodo/` = emulator code for ESP32 (compiled), `frodoPc/` = original Frodo PC source (reference only, not compiled), `data/` = ROMs, games and `wifi.cfg` for LittleFS.
+> Folders: `frodo/` = emulator code for ESP32 (compiled), `data/` = ROMs, games and `wifi.cfg` for LittleFS.
 
 ## Overview
 
@@ -202,7 +202,7 @@ Partitions (`partitions.csv`): application 3 MB, LittleFS about 13 MB.
 
 ## License
 
-Frodo © Christian Bauer, GNU GPL v2. This port keeps the same license. C64 ROMs are not included.
+Frodo © Christian Bauer, GNU GPL version 2 or (at your option) any later version, see [COPYING](COPYING). This port keeps the same license. C64 ROMs are not included.
 
 ---
 
@@ -214,7 +214,7 @@ Frodo © Christian Bauer, GNU GPL v2. This port keeps the same license. C64 ROMs
 
 > Jak działa kod i lista zmian względem oryginalnego Frodo: [SOURCE.md](SOURCE.md)
 >
-> Katalogi: `frodo/` = kod emulatora dla ESP32 (kompilowany), `frodoPc/` = oryginalny kod Frodo PC (tylko wzorzec, nie jest kompilowany), `data/` = ROM-y, gry i `wifi.cfg` dla LittleFS.
+> Katalogi: `frodo/` = kod emulatora dla ESP32 (kompilowany), `data/` = ROM-y, gry i `wifi.cfg` dla LittleFS.
 
 ## Opis ogólny
 
@@ -412,4 +412,4 @@ Partycje (`partitions.csv`): program 3 MB, LittleFS ok. 13 MB.
 
 ## Licencja
 
-Frodo © Christian Bauer, GNU GPL v2. Ten port ma tę samą licencję. ROM-y C64 nie są dołączone.
+Frodo © Christian Bauer, GNU GPL w wersji 2 lub dowolnej nowszej, patrz [COPYING](COPYING). Ten port ma tę samą licencję. ROM-y C64 nie są dołączone.

@@ -8,7 +8,6 @@
 
 | Path | Contents |
 |---|---|
-| `frodoPc/` | original Frodo source (reference only, **not compiled**); commit in `frodoPc/ORIGIN.txt`. Compare with `diff -ru frodoPc/src frodo` |
 | `frodo/` | Frodo adapted to ESP32 = PlatformIO `src_dir` |
 | `data/` | LittleFS image: `roms/`, `games/`, `wifi.cfg` |
 | `docs/img/` | screenshots used in README |
@@ -281,7 +280,6 @@ rendered in Chrome (844x390, phone in landscape) with sample data.
 
 | Ścieżka | Zawartość |
 |---|---|
-| `frodoPc/` | oryginalny kod Frodo (tylko wzorzec, **nie jest kompilowany**); commit w `frodoPc/ORIGIN.txt`. Porównanie: `diff -ru frodoPc/src frodo` |
 | `frodo/` | Frodo dostosowane do ESP32 = `src_dir` PlatformIO |
 | `data/` | obraz LittleFS: `roms/`, `games/`, `wifi.cfg` |
 | `docs/img/` | zrzuty ekranu do README |
