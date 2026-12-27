@@ -1,7 +1,7 @@
 .pio/
 .vscode/
 logs/
-
+data/wifi.cfg
 CLAUDE.md
 data/games
 data/roms
