@@ -8,3 +8,5 @@ data/roms
 frodoPc/
 data/roms
 data/wifi.cfg
+!data/games/README.txt
+!data/roms/README.txt
