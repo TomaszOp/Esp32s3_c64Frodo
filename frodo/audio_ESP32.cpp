@@ -1,7 +1,7 @@
 /*
  *  audio_ESP32.cpp - wyjscie dzwieku SID przez I2S (zewnetrzny DAC)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Dziala jak watek audio SDL w oryginale: osobne zadanie (rdzen 0)
  *  wola DigitalRenderer::buffer_proc(), ktore liczy probki SID

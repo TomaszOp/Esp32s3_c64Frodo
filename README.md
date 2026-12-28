@@ -167,7 +167,7 @@ The header of JOY 1, JOY 2 and PAD has shortcuts JOY1 / JOY2 / PAD / KEYBOARD, a
   mode all letters are upper case. Accented letters lose their accents (ą → a), and characters the C64 does not have are skipped with a message. **RUN/STOP** on this page stops the typing.
   The C64 does not read the keyboard during `LOAD`, so text sent at that time is lost.
 * `WEB_PAD_ENABLED 0` in `board_config.h` hides the PAD page. Then a save state cannot be deleted from the web page (it needs SELECT).
-* The main page shows the program version.
+* The main page shows the program name and version.
 
 <img src="docs/img/www_joy2_en.png" width="49%"> <img src="docs/img/www_pad_en.png" width="49%">
 <img src="docs/img/www_kbd_en.png" width="49%"> <img src="docs/img/www_games_en.png" width="49%">
@@ -176,7 +176,7 @@ The header of JOY 1, JOY 2 and PAD has shortcuts JOY1 / JOY2 / PAD / KEYBOARD, a
 ### WiFi
 
 * `wifi.cfg` (in `data/64Emu/` or in `64Emu/` on the SD card) or `board_config.h`: `ssid`, `password` (home router), `ap_ssid`, `ap_password` (own network).
-* With a router set, the device tries for 15 s, then starts its own network **C64-Frodo** (`http://192.168.4.1`).
+* With a router set, the device tries for 15 s, then starts its own network **RetroBreadbox** (`http://192.168.4.1`). The network name is set by `ap_ssid` or `WIFI_AP_SSID`.
 * Empty `ap_password` / `WIFI_AP_PASSWORD ""` = open network; otherwise 8–63 characters. Only 2.4 GHz networks.
 * The address is printed in the log (`[wifi]`) and shown in NAVIGATION → Info. `WIFI_ENABLED 0` turns WiFi off.
 

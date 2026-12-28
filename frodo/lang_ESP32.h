@@ -1,7 +1,7 @@
 /*
  *  lang_ESP32.h - napisy programu (NAV, Info, strona WWW): lista jezykow i lista napisow
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Kazdy jezyk to jeden plik lang_xx.h (UTF-8): NAV(L_ID, "tekst") = napisy menu na LCD
  *  i odpowiedzi serwera, WWW(klucz, "tekst") = napisy strony WWW.

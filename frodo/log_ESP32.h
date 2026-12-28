@@ -1,7 +1,7 @@
 /*
  *  log_ESP32.h - logi na port szeregowy, wlaczane osobno dla kazdej grupy
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  W board_config.h kazda grupa ma swoj przelacznik, np. #define LOG_NAV "nav".
  *  Napis jest znacznikiem w nawiasie: LOGF_NAV("otwarte\n") wypisze "[nav] otwarte".

@@ -1,7 +1,7 @@
 /*
  *  lang_ESP32.cpp - wybor jezyka i tablice napisow (teksty sa w lang_xx.h)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  */
 
 #include "sysdeps.h"

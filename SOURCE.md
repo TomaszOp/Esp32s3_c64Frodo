@@ -1,4 +1,4 @@
-# Esp32s3_c64Frodo – how the program works
+# RetroBreadbox – how the program works
 
 **English** | [Polski](SOURCE.pl.md)
 
@@ -127,10 +127,10 @@ is taken: `$9D` bit 7 (direct mode, cleared by `RUN`), `$CC` = 0 (cursor blinks)
 
 ### WiFi and web server (`wifi_ESP32.cpp`)
 
-* STA with `wifi.cfg` / `board_config.h` for 15 s, otherwise AP (`C64-Frodo`, open when the password is empty). mDNS `c64.local`.
+* STA with `wifi.cfg` / `board_config.h` for 15 s, otherwise AP (`RetroBreadbox`, open when the password is empty). mDNS `c64.local`.
 * `esp_http_server` (ESP-IDF). The page `webpage_ESP32.h` is one PROGMEM HTML/JS file, sent in chunks; the server
   replaces `%LANG%` and `%LANGJSON%` with the language code and the `WWW(...)` strings from `lang_xx.h`, and `%CTLJSON%` with the settings of JOY 1 / JOY 2 / PAD (`web.cfg`, line `joy1 = <swap> <analog>`).
-  Constant values (`%VERSION%`, `%PADON%`, key names of B / SELECT / START) are put in once at boot.
+  Constant values (`%APPNAME%`, `%VERSION%`, `%PADON%`, key names of B / SELECT / START) are put in once at boot.
 * HTTP API:
 
 | URI | Method | Purpose |
@@ -204,7 +204,7 @@ See [Console logs](#console-logs) below.
 | `input_ESP32.cpp` | buttons, virtual / web input, C64 keys, MENU, MUTE, KBD |
 | `vkbd_ESP32.cpp` | on-screen C64 keyboard and web keyboard keys |
 | `shot_ESP32.h`, `shot_ESP32.cpp` | game screenshots (PNG) |
-| `version_ESP32.h` | program version (`APP_VERSION`); `Version.h` is the Frodo version |
+| `version_ESP32.h` | program name (`APP_NAME`: web page, log) and version (`APP_VERSION`); `Version.h` is the Frodo version |
 | `nav_ESP32.cpp` | NAVIGATION menu |
 | `wifi_ESP32.cpp` | WiFi, HTTP server, API, WebSocket |
 | `webpage_ESP32.h`, `webpage_lang_ESP32.h` | web page (PROGMEM) and the list of its text keys |

@@ -1,7 +1,7 @@
 /*
  *  storage_ESP32.cpp - pamiec na pliki: LittleFS we flash albo karta SD (SD_MMC / SPI)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  STORAGE_SOURCE w board_config.h:
  *    STORAGE_FLASH - LittleFS z partycji flash (obraz z katalogu data/, pio run -t uploadfs)

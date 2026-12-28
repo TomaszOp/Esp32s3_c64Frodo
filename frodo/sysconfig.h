@@ -1,7 +1,7 @@
 /*
  *  sysconfig.h - konfiguracja kompilacji dla ESP32-S3 (zamiast pliku z autoconf)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  */
 
 #ifndef SYSCONFIG_H

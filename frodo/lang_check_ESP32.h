@@ -1,7 +1,7 @@
 /*
  *  lang_check_ESP32.h - wczytuje jeden plik jezyka i sprawdza go w czasie kompilacji
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Uzywa go tylko lang_ESP32.cpp, raz na jezyk:
  *      #define LANG_ID   de

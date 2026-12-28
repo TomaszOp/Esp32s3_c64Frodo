@@ -1,7 +1,7 @@
 /*
  *  shot_ESP32.cpp - print screen gry (okladka) jako PNG, opis: shot_ESP32.h
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Emulator (rdzen 1) tylko kopiuje klatke do bufora w PSRAM. Kodowanie PNG i zapis dla strony WWW
  *  robi zadanie serwera (rdzen 0), dla NAV - emulator, ktory i tak wtedy stoi.

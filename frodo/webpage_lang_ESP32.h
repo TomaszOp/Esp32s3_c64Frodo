@@ -1,7 +1,7 @@
 /*
  *  webpage_lang_ESP32.h - lista napisow strony WWW (teksty sa w lang_xx.h: WWW(klucz, "tekst"))
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Serwer (wifi_ESP32.cpp) wstawia w strone w miejsce %LANGJSON% obiekt JSON z napisami
  *  jezyka ustawionego w NAV (Ustawienia -> Jezyk), a %LANG% zamienia na jego kod ("pl", "en", ...).

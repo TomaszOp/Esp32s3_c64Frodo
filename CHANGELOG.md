@@ -4,6 +4,12 @@
 
 > How to use the program: [README.md](README.md). Source code internals: [SOURCE.md](SOURCE.md)
 
+## 1.0.3 – 2026-12-28
+
+### Changed
+
+* The program is now called **RetroBreadbox**: on the web page, in the start log and as the name of its own WiFi network. An `ap_ssid` saved in `wifi.cfg` still has priority over the new network name.
+
 ## 1.0.2 – 2026-12-28
 
 ### New

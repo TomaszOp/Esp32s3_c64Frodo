@@ -1,7 +1,7 @@
 /*
  *  shot_ESP32.h - print screen gry (okladka) jako PNG w SHOTS_DIR
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  games/Great_Giana.d64 -> screenshots/Great_Giana.d64.png (podfoldery jak w games/), 320x240, 16 kolorow.
  *  Nowy obrazek zastepuje stary. Obraz jest czysty: bez menu NAV i bez klawiatury LCD.

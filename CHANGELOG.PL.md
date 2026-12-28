@@ -4,6 +4,12 @@
 
 > Jak używać programu: [README.pl.md](README.pl.md). Jak działa kod: [SOURCE.pl.md](SOURCE.pl.md)
 
+## 1.0.3 – 2026-12-28
+
+### Zmienione
+
+* Program nazywa się teraz **RetroBreadbox**: na stronie WWW, w logu przy starcie i jako nazwa własnej sieci WiFi. Nazwa `ap_ssid` zapisana w `wifi.cfg` ma nadal pierwszeństwo przed nową nazwą sieci.
+
 ## 1.0.2 – 2026-12-28
 
 ### Nowe

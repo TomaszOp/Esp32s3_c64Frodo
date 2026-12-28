@@ -2,7 +2,7 @@
  *  board_config.h - piny i opcje sprzetu (ESP32-S3-DevKitC-1 N16R8)
  *                   EN: hardware pins and options (ESP32-S3-DevKitC-1 N16R8)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *  Wszystkie zmiany pinow i opcji robimy tylko tutaj.
  *  EN: all pin and option changes are made only here.
  */
@@ -119,7 +119,7 @@
 #define WIFI_ENABLED      1
 #define WIFI_SSID         ""			// Twoja siec WiFi (puste = tylko AP) / EN: your WiFi network (empty = AP only)
 #define WIFI_PASSWORD     ""
-#define WIFI_AP_SSID      "C64-Frodo"	// siec tworzona przez ESP32 / EN: network created by the ESP32
+#define WIFI_AP_SSID      "RetroBreadbox"	// siec tworzona przez ESP32 / EN: network created by the ESP32
 #define WIFI_AP_PASSWORD  ""	// min. 8 znakow, puste = siec otwarta / EN: min. 8 characters, empty = open network
 #define WIFI_HOSTNAME     "c64"			// http://c64.local
 #define WIFI_CONFIG_FILE  MAIN_PATH "/wifi.cfg"

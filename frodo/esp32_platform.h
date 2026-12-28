@@ -1,7 +1,7 @@
 /*
  *  esp32_platform.h - interfejs miedzy kodem Frodo a sprzetem ESP32-S3
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *  Implementacje: main_ESP32.cpp, audio_ESP32.cpp, Display_ESP32.cpp,
  *  lcd_ESP32.cpp, input_ESP32.cpp, nav_ESP32.cpp
  */
@@ -79,7 +79,7 @@ const std::string & ESP32_NavGamePath();	// plik ostatnio uruchomionej gry, pust
 // --- wifi_ESP32.cpp: WiFi + strona WWW (joystick, przyciski, gry)
 void ESP32_WiFiInit();				// w setup(), przed emulatorem: rezerwuje pamiec WiFi
 void ESP32_WiFiStart();				// polaczenie z siecia / AP (zadanie logow)
-std::string ESP32_WiFiInfo();			// np. "AP C64-Frodo 192.168.4.1"
+std::string ESP32_WiFiInfo();			// np. "AP RetroBreadbox 192.168.4.1"
 
 // --- audio_ESP32.cpp
 using ESP32_AudioCallback = void (*)(void * userdata, uint8_t * buffer, int size);

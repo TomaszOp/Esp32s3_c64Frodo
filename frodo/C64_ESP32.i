@@ -1,7 +1,7 @@
 /*
  *  C64_ESP32.i - joysticki na ESP32 (zamiast SDL, wlaczane do C64.cpp)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  */
 
 void C64::open_close_joystick(int port, int oldjoy, int newjoy)

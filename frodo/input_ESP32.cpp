@@ -1,7 +1,7 @@
 /*
  *  input_ESP32.cpp - przyciski i joystick C64 na ESP32-S3
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Piny: board_config.h (BTN_*, DPAD_*). Przycisk zwiera pin do GND
  *  (wewnetrzny pull-up), -1 = brak przycisku.

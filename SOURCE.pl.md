@@ -1,4 +1,4 @@
-# Esp32s3_c64Frodo – jak działa program
+# RetroBreadbox – jak działa program
 
 [English](SOURCE.md) | **Polski**
 
@@ -128,10 +128,10 @@ obrazka: `$9D` bit 7 (tryb bezpośredni, kasuje go `RUN`), `$CC` = 0 (miga kurso
 
 ### WiFi i serwer WWW (`wifi_ESP32.cpp`)
 
-* Tryb STA z `wifi.cfg` / `board_config.h` przez 15 s, inaczej AP (`C64-Frodo`, otwarta sieć przy pustym haśle). mDNS `c64.local`.
+* Tryb STA z `wifi.cfg` / `board_config.h` przez 15 s, inaczej AP (`RetroBreadbox`, otwarta sieć przy pustym haśle). mDNS `c64.local`.
 * `esp_http_server` (ESP-IDF). Strona `webpage_ESP32.h` to jeden plik HTML/JS w PROGMEM, wysyłany kawałkami; serwer
   wstawia za `%LANG%` i `%LANGJSON%` kod języka i napisy `WWW(...)` z `lang_xx.h`, a `%CTLJSON%` na ustawienia JOY 1 / JOY 2 / PAD (`web.cfg`, wiersz `joy1 = <zamiana> <gałka>`).
-  Wartości stałe (`%VERSION%`, `%PADON%`, nazwy klawiszy B / SELECT / START) są wstawiane raz, przy starcie.
+  Wartości stałe (`%APPNAME%`, `%VERSION%`, `%PADON%`, nazwy klawiszy B / SELECT / START) są wstawiane raz, przy starcie.
 * API HTTP:
 
 | URI | Metoda | Do czego |
@@ -205,7 +205,7 @@ Opis niżej: [Logi w konsoli](#logi-w-konsoli).
 | `input_ESP32.cpp` | przyciski, wejście wirtualne / WWW, klawisze C64, MENU, MUTE, KBD |
 | `vkbd_ESP32.cpp` | klawiatura C64 na LCD i klawisze ze strony |
 | `shot_ESP32.h`, `shot_ESP32.cpp` | print screen gry (PNG) |
-| `version_ESP32.h` | wersja programu (`APP_VERSION`); `Version.h` to wersja Frodo |
+| `version_ESP32.h` | nazwa programu (`APP_NAME`: strona WWW, log) i wersja (`APP_VERSION`); `Version.h` to wersja Frodo |
 | `nav_ESP32.cpp` | menu NAVIGATION |
 | `wifi_ESP32.cpp` | WiFi, serwer HTTP, API, WebSocket |
 | `webpage_ESP32.h`, `webpage_lang_ESP32.h` | strona WWW (PROGMEM) i lista kluczy jej napisów |

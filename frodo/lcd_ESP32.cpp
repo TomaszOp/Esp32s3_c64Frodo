@@ -1,7 +1,7 @@
 /*
  *  lcd_ESP32.cpp - obraz C64 na LCD przez LovyanGFX
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Typ panelu, rozmiar, obrot i piny: board_config.h (LCD_*, TFT_*).
  *  Zadanie na rdzeniu 0 czeka na koniec klatki (ESP32_DisplayFrame z

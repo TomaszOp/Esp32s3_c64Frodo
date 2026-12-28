@@ -1,7 +1,7 @@
 /*
  *  main_ESP32.cpp - program glowny na ESP32-S3 (zamiast main.cpp z SDL/GTK)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *  Na podstawie src/main.cpp, Frodo (github.com/cebix/frodo4) Copyright (C) Christian Bauer, GPL v2 lub nowsza
  *
  *  - montuje LittleFS (katalog data/ projektu) albo karte SD, szuka ROM-ow w ROM_DIR

@@ -1,7 +1,7 @@
 /*
  *  vkbd_ESP32.cpp - klawiatura C64: ekranowa (nakladka na LCD) i ze strony WWW
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Klawiatura na LCD (tylko gdy dziala emulacja, nie w NAV):
  *    - wlacz / wylacz: przycisk BTN_KBD (board_config.h), "KLAWIATURA" na stronach Pad / Joy 1 / Joy 2

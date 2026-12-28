@@ -1,7 +1,7 @@
 /*
  *  webpage_ESP32.h - strona WWW (wbudowana w program), uzywa jej wifi_ESP32.cpp
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *  Uklad i dzialanie jak w Esp32C64Emulator (src/webjoy/webjoy_html.h).
  *
  *  Jedna strona z widokami: menu, Joy 1, Joy 2, Pad, Gry, Klawiatura, WiFi. Widoki sa
@@ -20,7 +20,8 @@
  *  Na gorze Joy 1 / Joy 2 / Pad sa skroty do przelaczania miedzy tymi stronami.
  *
  *  %BKEY% %SKEY% %TKEY% - nazwy klawiszy C64 pod B / SELECT / START (board_config.h)
- *  %VERSION% %PADON%    - wersja programu (version_ESP32.h), WEB_PAD_ENABLED (board_config.h)
+ *  %APPNAME% %VERSION%  - nazwa i wersja programu (version_ESP32.h)
+ *  %PADON%              - WEB_PAD_ENABLED (board_config.h)
  *  %CTLJSON%            - ustawienia stron Joy 1 / Joy 2 / Pad z web.cfg (wstawia serwer)
  *  %LANG% %LANGJSON%    - jezyk z NAV i napisy WWW(...) z lang_xx.h (wstawia serwer)
  *  Napisy: element z data-t="klucz" dostaje L.klucz, w JS t('klucz').
@@ -33,7 +34,7 @@ static const char WEB_PAGE[] = R"HTML(<!doctype html>
 <html lang="%LANG%"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<title>Retro-64</title>
+<title>%APPNAME%</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
@@ -193,7 +194,7 @@ line-height:1;display:flex;flex-direction:column;align-items:center;justify-cont
 #kbBar span{font-size:12px;opacity:.8}
 @media (orientation:portrait){#pad{--s:min(20vw,11vh)}#pBase{width:min(62vw,34vh);height:min(62vw,34vh)}#ab{--s:min(24vw,13vh)}#mid{flex:0 0 auto}#mid button{width:min(30vw,130px)}}
 </style></head><body class="menu">
-<header><button id="back">&lt; menu</button><button id="setBtn"></button><b id="title">Retro-64</b>
+<header><button id="back">&lt; menu</button><button id="setBtn"></button><b id="title">%APPNAME%</b>
 <span id="tabs"><button data-go="joy1" id="tJoy1">JOY 1</button><button data-go="joy2" id="tJoy2">JOY 2</button><button data-go="pad" id="tPad">PAD</button><button data-go="kbd" id="tKbd" data-t="kbd"></button></span>
 <button id="shotBtn" aria-label="screenshot">&#128247;</button><button id="fs"></button><span id="st">...</span></header>
 <div id="hint" data-t="hint"></div>
@@ -324,7 +325,7 @@ function show(name,push){
   releaseAll();shotHide();
   if(!PADON&&name.startsWith('pad'))name='';
   const set=/^(joy1|joy2|pad)\/set$/.exec(name);
-  let id='vMenu',title='Retro-64';
+  let id='vMenu',title='%APPNAME%';
   if(set){view='set';ctl=set[1];id='vSet';title=ctlName()+' - '+tt('settings');setFill();}
   else if(name==='joy1'||name==='joy2'){view='joy';port=name==='joy1'?1:2;id='vJoy';title='JOY '+port;}
   else if(name==='pad'){view='pad';id='vPad';title='PAD';}
@@ -348,7 +349,7 @@ function show(name,push){
   if(PADON)$('tPad').classList.toggle('cur',view==='pad');
   $('tKbd').classList.toggle('cur',view==='kbd');
   $('title').textContent=title;
-  document.title=view==='menu'?title:'Retro-64 '+title;
+  document.title=view==='menu'?title:'%APPNAME% '+title;
   sent=null;
   if(push)history.pushState(null,'','/'+name);
 }

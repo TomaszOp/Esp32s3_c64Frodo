@@ -1,7 +1,7 @@
 /*
  *  navfont_ESP32.h - litery ze znakami diakrytycznymi dla menu NAV i czytanie UTF-8
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Czcionka NAV to char ROM C64 (tylko ASCII). Litery PL, ES, FR, DE i CS powstaja z litery
  *  C64 i znaku dorysowanego nad nia (male litery maja dwa puste wiersze u gory) albo pod nia.

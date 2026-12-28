@@ -1,7 +1,7 @@
 /*
  *  wifi_ESP32.cpp - WiFi i strona WWW: joystick, przyciski, tekst, gry
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Siec: WIFI_SSID / wifi.cfg w MAIN_DIR (Twoja siec), a gdy brak albo sie nie uda
  *  - wlasna siec ESP32 (AP) WIFI_AP_SSID, adres http://192.168.4.1
@@ -442,7 +442,7 @@ static bool write_wifi_cfg(const WifiCfg & c)
 {
 	FILE * f = fopen(WIFI_CONFIG_FILE, "w");
 	if (f == nullptr) return false;
-	fprintf(f, "# WiFi dla C64 Frodo (zapisane ze strony WWW)\n"
+	fprintf(f, "# WiFi dla RetroBreadbox (zapisane ze strony WWW)\n"
 	           "# puste ssid = ESP32 tworzy wlasna siec ap_ssid\n"
 	           "ssid = %s\npassword = %s\nap_ssid = %s\nap_password = %s\n",
 	        c.ssid.c_str(), c.pass.c_str(), c.ap_ssid.c_str(), c.ap_pass.c_str());
@@ -585,6 +585,7 @@ void ESP32_WiFiInit()
 	replace_all(page_html, "%BKEY%", BTN_B_KEY);
 	replace_all(page_html, "%SKEY%", BTN_SELECT_KEY);
 	replace_all(page_html, "%TKEY%", BTN_START_KEY);
+	replace_all(page_html, "%APPNAME%", APP_NAME);
 	replace_all(page_html, "%VERSION%", APP_VERSION);
 	replace_all(page_html, "%PADON%", WEB_PAD_ENABLED ? "1" : "0");
 	read_ctl_cfg();

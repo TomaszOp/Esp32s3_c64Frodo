@@ -1,7 +1,7 @@
 /*
  *  nav_ESP32.cpp - menu NAV na ESP32-S3 (zamiast edytora ustawien Frodo)
  *
- *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
+ *  RetroBreadbox - Frodo 4.5 na ESP32-S3
  *
  *  Przycisk MENU -> C64::RequestPrefsEditor() -> w najblizszym vblank Frodo
  *  zatrzymuje emulacje i dzwiek i wola Frodo::RunPrefsEditor(), czyli NAV.
