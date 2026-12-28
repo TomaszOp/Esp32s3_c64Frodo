@@ -19,7 +19,7 @@ void * ESP32_AllocSlow(size_t size);		// rzadko uzywane dane: PSRAM (gdy jest), 
 void * ESP32_AllocFast(size_t size);		// pamiec C64: wewnetrzny SRAM (gdy brak - PSRAM)
 void ESP32_ROMMissing(const char * which, const char * path);	// ROM nie wczytany
 void ESP32_FrameDone(int elapsed_us);		// koniec klatki (statystyki), elapsed = czas od poprzedniej
-void ESP32_TypeText(const std::string & text);	// tekst -> bufor klawiatury C64 (port szeregowy, WWW)
+void ESP32_TypeText(const std::string & text);	// tekst -> bufor klawiatury C64 (port szeregowy)
 
 // --- lcd_ESP32.cpp (LovyanGFX)
 void ESP32_LCDStart();				// start zadania LCD (rdzen 0)
@@ -64,6 +64,7 @@ void ESP32_VKbdKeys(uint8_t * key_matrix, uint8_t * rev_matrix);
 const uint8_t * ESP32_VKbdOverlay(int & y0, int & w, int & h);	// dla LCD, 0xff = przezroczyste
 void ESP32_VKbdOverlayDone();				// LCD wyslal klatke: bufor klawiatury znow wolny
 void ESP32_WebKeys(uint64_t mask);		// strona Klawiatura: bity = kody klawiszy C64 0..63
+void ESP32_WebType(const std::string & text);	// pole tekstowe strony Klawiatura: tekst jako kolejne klawisze C64
 void ESP32_WebRestore();				// RESTORE (NMI)
 void ESP32_PollKeyboard(uint8_t * key_matrix, uint8_t * rev_matrix);	// B/SELECT/START -> klawisze C64
 

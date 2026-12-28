@@ -92,6 +92,10 @@ Volume 0..12 in 3 dB steps, mute.
   takes only one of several keys pressed together, so fast typing or a WiFi burst ("1 2 3" in one packet) lost keys.
   SPACE from the Joy pages is held the same way (3 frames in C64 cycles, `input_ESP32.cpp`). A key still held after its turn stays pressed
   (auto repeat, games) until released or until the next queued key starts.
+  Text from the text field (`ESP32_WebType()`, queue of 4096 characters) is played the same way when the key queue is empty: `char_keys()` turns a character
+  into a key (and SHIFT); upper case letters get SHIFT only with the lower case character set (`$D018`). Nothing is written to the C64 RAM, so
+  text sent during a game does not break it. RUN/STOP from the page clears the queue. Accented letters and `£ ↑ ← π` are turned into ASCII (`\ ^ _ ~`) by `kbAscii()` on the page.
+* On-screen keyboard layout: key widths in pixels for a 320 px LCD (`row0`–`row4`), row sums checked at compile time; scaled down on a narrower LCD.
 * Serial keyboard (`SERIAL_KEYBOARD`): text from `Serial`/`Serial0` is converted to PETSCII and put in the KERNAL
   keyboard buffer (`$0277`, counter `$C6`), at most 10 characters at a time.
 
@@ -151,7 +155,7 @@ is taken: `$9D` bit 7 (direct mode, cleared by `RUN`), `$CC` = 0 (cursor blinks)
 | `K:<hex>` | KEYBOARD page: 64-bit mask of C64 keys (bit = row*8 + column of the C64 matrix) |
 | `R` | RESTORE (NMI) |
 | `V` | toggle the on-screen keyboard |
-| `t <text>` | type text (like the serial console) |
+| `t <text>` | text field of the KEYBOARD page: ASCII text typed key by key (max. 248 characters per frame, the page sends 200) |
 
   When the socket closes, the PAD buttons and keyboard keys are released at once. The page repeats the state every 250 ms while something
   is pressed; without a new frame everything, the JOY joysticks too, is released after 1.5 s.

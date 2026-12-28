@@ -273,7 +273,7 @@ static void serial_to_keyboard()
 	read_port(Serial0);		// UART0 (USB-UART converter on the board) - logs go to both
 #endif
 #else
-	(void) read_port;		// SERIAL_KEYBOARD 0: console text is not typed (web "tekst" still is)
+	(void) read_port;		// SERIAL_KEYBOARD 0: console text is not typed
 #endif
 	if (! in.empty()) {
 		ESP32_TypeText(in);

@@ -4,6 +4,16 @@
 
 > How to use the program: [README.md](README.md). Source code internals: [SOURCE.md](SOURCE.md)
 
+## 1.0.2 – 2026-12-28
+
+### New
+
+* **Text field** on the KEYBOARD web page: the sent text is typed on the C64 key by key, also many lines (e.g. a pasted BASIC program). *+ RETURN* presses RETURN at the end, RUN/STOP stops the typing.
+
+### Changed
+
+* **LCD keyboard** uses the full screen width: F1, F3, F5 and F7 in one column, a wider RETURN, full labels RESTORE, CTRL, STOP, SHIFT and HOME, arrows on the cursor keys.
+
 ## 1.0.1 – 2026-12-28
 
 ### Important when updating

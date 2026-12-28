@@ -137,7 +137,7 @@ Opened with the KBD button, or from the web page (*⌨ KEYBOARD* on PAD / JOY). 
 
 * d-pad (or the web joystick) moves the yellow cursor, **A / FIRE** presses the key (green while pressed),
 * SHIFT, C= and CTRL are latched (grey) and act together with the next key,
-* special keys: HOM, DEL, RETURN, RUN/STOP (STP), RESTORE (RST), cursor keys (DWN, RGT; with SHIFT = up, left), F1–F7,
+* special keys: HOME, DEL, RETURN, RUN/STOP (STOP), RESTORE, cursor keys (↑↓ = down, ←→ = right; with SHIFT = up, left), F1–F7 in a column on the right,
 * **B** closes the keyboard (KBD again too). While the keyboard is shown the joystick does not reach the C64.
 
 ### Web page (WiFi)
@@ -151,7 +151,7 @@ a WebSocket and act exactly like the physical buttons (also in NAVIGATION). When
 |---|---|
 | **JOY 1 / JOY 2** | touch joystick (8 directions) and FIRE for port 1 / port 2, plus **SPACE** (acts as B = back in NAVIGATION), **NAVIGATION** (opens the menu) and **⌨ KEYBOARD** (LCD keyboard on/off). On a PC: arrows, Space/Ctrl = FIRE |
 | **PAD** | the device buttons: d-pad, A, B, SELECT, START, NAVIGATION (= MENU), MUTE, ⌨ KEYBOARD. On a PC: arrows, Ctrl/Space = A, X = B, Tab = SELECT, Enter = START, Esc = MENU, M = MUTE |
-| **KEYBOARD** | full C64 keyboard (SHIFT, C=, CTRL latched, RESTORE, F-keys, *⌨ LCD* toggles the LCD keyboard) |
+| **KEYBOARD** | full C64 keyboard (SHIFT, C=, CTRL latched, RESTORE, F-keys, *⌨ LCD* toggles the LCD keyboard) and a text field whose text is typed on the C64 |
 | **GAMES** | list of `games/` with folders, ▶ run, delete, upload files from the browser, free space and storage (SD / flash) |
 | **⚙ WIFI** | mode (own network or home router), SSID, password, save, restart |
 
@@ -161,6 +161,11 @@ The header of JOY 1, JOY 2 and PAD has shortcuts JOY1 / JOY2 / PAD / KEYBOARD, a
   on the d-pad the corners are diagonals and the finger can slide.
 * **⚙ settings** opens the settings of the controller on the screen: directions (stick or d-pad) and swap sides. They work at once;
   **Remember** saves them on the device in `web.cfg`, separately for JOY 1, JOY 2 and PAD, the same for every phone.
+* **Text field** on the KEYBOARD page: **Send** (or Enter) types the text on the C64 key by key, about 10 characters per second, up to 4000 characters.
+  RETURN is pressed at the end only when *+ RETURN* is ticked (the browser remembers it). Pasted text can have many lines (Shift+Enter = new line),
+  a line end is RETURN, so a BASIC program can be pasted. Upper and lower case are kept only in the C64 lower case mode (C= + SHIFT); in the normal
+  mode all letters are upper case. Accented letters lose their accents (ą → a), and characters the C64 does not have are skipped with a message. **RUN/STOP** on this page stops the typing.
+  The C64 does not read the keyboard during `LOAD`, so text sent at that time is lost.
 * `WEB_PAD_ENABLED 0` in `board_config.h` hides the PAD page. Then a save state cannot be deleted from the web page (it needs SELECT).
 * The main page shows the program version.
 

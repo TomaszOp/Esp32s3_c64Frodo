@@ -92,6 +92,10 @@ Głośność 0..12 co 3 dB, wyciszenie.
   z WiFi („1 2 3” w jednym pakiecie) gubiły klawisze. SPACJA ze stron Joy jest trzymana tak samo (3 klatki w cyklach C64,
   `input_ESP32.cpp`). Klawisz trzymany dłużej
   zostaje wciśnięty (auto-repeat, gry), aż zostanie puszczony albo zacznie się następny klawisz z kolejki.
+  Tekst z pola tekstowego (`ESP32_WebType()`, kolejka 4096 znaków) jest podawany tak samo, gdy kolejka klawiszy jest pusta: `char_keys()` zamienia znak
+  na klawisz (i SHIFT), wielkie litery dostają SHIFT tylko przy zestawie małych liter (`$D018`). Nic nie jest wpisywane do RAM-u C64, więc
+  tekst wysłany w trakcie gry jej nie psuje. RUN/STOP ze strony czyści kolejkę. Zamiana liter ze znakami i `£ ↑ ← π` na ASCII (`\ ^ _ ~`): `kbAscii()` na stronie.
+* Układ klawiatury ekranowej: szerokości klawiszy w pikselach dla LCD 320 px (`row0`–`row4`), suma rzędu sprawdzana przy kompilacji; na węższym LCD jest skalowany.
 * Klawiatura z konsoli (`SERIAL_KEYBOARD`): tekst z `Serial`/`Serial0` zamieniany na PETSCII i wpisywany do bufora
   klawiatury KERNAL (`$0277`, licznik `$C6`), maks. 10 znaków naraz.
 
@@ -152,7 +156,7 @@ obrazka: `$9D` bit 7 (tryb bezpośredni, kasuje go `RUN`), `$CC` = 0 (miga kurso
 | `K:<hex>` | strona KLAWIATURA: 64-bitowa maska klawiszy C64 (bit = wiersz*8 + kolumna matrycy C64) |
 | `R` | RESTORE (NMI) |
 | `V` | klawiatura na LCD wł./wył. |
-| `t <tekst>` | wpisanie tekstu (jak z konsoli) |
+| `t <tekst>` | pole tekstowe strony KLAWIATURA: tekst ASCII wpisywany klawisz po klawiszu (maks. 248 znaków w ramce, strona wysyła po 200) |
 
   Po zamknięciu połączenia przyciski PAD i klawisze klawiatury są puszczane od razu. Gdy coś jest wciśnięte, strona powtarza stan
   co 250 ms; bez nowej ramki wszystko, także joysticki JOY, jest puszczane po 1,5 s.

@@ -286,7 +286,7 @@ static esp_err_t h_ws(httpd_req_t * req)
 	} else if ((buf[0] == '1' || buf[0] == '2') && buf[1] == ':') {
 		ESP32_InputSetWebJoy(buf[0] - '0', strtoul(arg, nullptr, 10));	// Joy 1 / Joy 2
 	} else if (buf[0] == 't' && buf[1] == ' ') {
-		ESP32_TypeText(arg);
+		ESP32_WebType(arg);				// page "Klawiatura": text field
 	} else if (buf[0] == 'K' && buf[1] == ':') {
 		ESP32_WebKeys(strtoull(arg, nullptr, 16));		// page "Klawiatura": mask of C64 keys
 	} else if (buf[0] == 'R' && buf[1] == 0) {

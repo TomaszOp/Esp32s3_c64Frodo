@@ -16,7 +16,7 @@
 	X(settings) X(setDirs) X(stick) X(cross) X(remember) X(remembered) \
 	X(shotBasic) X(shotYes) X(shotNo) X(shotSaved) X(version) \
 	X(swap) X(fs) X(fsExit) X(hint) X(games) X(kbd) \
-	X(kbHelp) X(vkBtn) X(menuHelp) X(navSmall) X(space) X(spaceSmall) \
+	X(kbHelp) X(kbText) X(kbSend) X(kbSkip) X(vkBtn) X(menuHelp) X(navSmall) X(space) X(spaceSmall) \
 	X(gUp) X(gRef) X(gAdd) X(gHelp) X(gLoading) X(gFree) \
 	X(gOf) X(gEmpty) X(gFolder) X(gDel) X(gListErr) X(gRunning) \
 	X(gErr) X(gDelAsk) X(gDelDir) X(gDelFile) X(gDeleted) X(gBroken) \

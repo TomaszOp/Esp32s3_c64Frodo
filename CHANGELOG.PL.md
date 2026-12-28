@@ -4,6 +4,16 @@
 
 > Jak używać programu: [README.pl.md](README.pl.md). Jak działa kod: [SOURCE.pl.md](SOURCE.pl.md)
 
+## 1.0.2 – 2026-12-28
+
+### Nowe
+
+* **Pole tekstowe** na stronie WWW KLAWIATURA: wysłany tekst jest wpisywany w C64 klawisz po klawiszu, także wiele linii (np. wklejony program w BASIC-u). *+ RETURN* naciska RETURN na końcu, RUN/STOP przerywa.
+
+### Zmienione
+
+* **Klawiatura na LCD** ma całą szerokość ekranu: F1, F3, F5 i F7 w jednej kolumnie, szerszy RETURN, pełne napisy RESTORE, CTRL, STOP, SHIFT i HOME, strzałki na klawiszach kursora.
+
 ## 1.0.1 – 2026-12-28
 
 ### Ważne przy aktualizacji

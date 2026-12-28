@@ -11,7 +11,7 @@
  *  WebSocket /ws:
  *    "1:bity" / "2:bity"  joystick w porcie 1 / 2 (1 gora, 2 dol, 4 lewo, 8 prawo, 16 fire, 32 = klawisz SPACJA)
  *    "B:maska"            przyciski plytki (bity IN_* z esp32_platform.h)
- *    "t tekst"            tekst do bufora klawiatury C64
+ *    "t tekst"            pole tekstowe strony Klawiatura: tekst wpisywany klawisz po klawiszu (ASCII, maks. 248 znakow w ramce)
  *    "K:hex"              Klawiatura: maska wcisnietych klawiszy C64 (bit = kod 0..63, 16 cyfr hex)
  *    "R"                  RESTORE,  "V" = klawiatura na LCD wlacz / wylacz
  *  Joy 1 / Joy 2 steruja tez menu NAV (kierunki + FIRE = A), przycisk NAVIGATION wysyla "B:256" (MENU).
@@ -170,7 +170,12 @@ button[data-b].on{background:#fff;transform:scale(.95)}
 #bB{left:0;bottom:0}#bA{right:0;top:0}
 /* ---- klawiatura C64 ---- */
 #vKbd.show{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1vmin;
---u:min(calc((100vw - 4vmin) / 21),calc((100dvh - 110px) / 5.6))}
+--u:min(calc((100vw - 4vmin) / 21),calc((100dvh - 158px) / 5.6))}
+#kbForm{display:flex;gap:8px;align-items:center;width:100%;max-width:760px;margin-bottom:1.2vmin;font-size:14px}
+#kbText{flex:1;min-width:0;height:38px;resize:none;font:16px monospace;padding:7px 10px;border-radius:8px;border:2px solid #7869c4;background:#2b2160;color:#fff;touch-action:auto;user-select:text;-webkit-user-select:text}
+#kbForm label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#kbForm input{width:20px;height:20px;margin:0;accent-color:#a5a5ff}
+#vKbd #kbSend{height:38px;padding:0 14px;background:#a5a5ff;color:#40318d;font:bold 15px monospace;box-shadow:none;border-radius:8px;touch-action:manipulation}
 #kb{display:flex;gap:calc(var(--u) * .4)}
 #kbMain,#kbF{display:flex;flex-direction:column;gap:calc(var(--u) * .1)}
 #kbF{justify-content:flex-start}
@@ -224,6 +229,8 @@ line-height:1;display:flex;flex-direction:column;align-items:center;justify-cont
 </main>
 
 <div id="vKbd" class="view">
+<form id="kbForm" autocomplete="off"><textarea id="kbText" rows="1" maxlength="4000" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+<label><input type="checkbox" id="kbRet">+ RETURN</label><button id="kbSend" data-t="kbSend"></button></form>
 <div id="kb"><div id="kbMain"></div><div id="kbF"></div></div>
 <div id="kbBar"><button id="kbVk">&#9000; LCD</button><span data-t="kbHelp"></span></div>
 </div>
@@ -533,6 +540,35 @@ function kbButton(d,cls){
 KB.forEach(row=>{const r=document.createElement('div');r.className='kr'+(row[0][4]==='sp'?' sp':'');
   row.forEach(d=>r.appendChild(kbButton(d)));$('kbMain').appendChild(r);});
 KBF.forEach(d=>$('kbF').appendChild(kbButton([d[0],d[1],d[2],1.5],'f')));
+
+// ---- pole tekstowe: tekst wpisywany w C64 klawisz po klawiszu ----
+// Znaki bez klawisza na C64 sa pomijane; litery ze znakami (a z ogonkiem, u z kreska...) traca je
+function kbAscii(s){
+  const map={'\u0142':'l','\u0141':'L','\u00df':'ss','\u00e6':'ae','\u00c6':'AE','\u0153':'oe','\u0152':'OE','\u201e':'"','\u201c':'"','\u201d':'"','\u00ab':'"','\u00bb':'"',
+    '\u2018':"'",'\u2019':"'",'\u2013':'-','\u2014':'-','\u2026':'...','\u00a0':' ','\t':' ','\u00a3':'\\','\u2191':'^','\u2190':'_','\u03c0':'~'};	// \ ^ _ ~ = funt, strzalki, pi
+  let out='',bad='';
+  for(const c of s.replace(/\r\n?/g,'\n').normalize('NFC')){
+    const m=map[c]||c.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if(map[c]||/^[\n -[\]^_a-z]+$/.test(m))out+=m;else if(!bad.includes(c))bad+=c;
+  }
+  return [out,bad];
+}
+const kbText=$('kbText'),kbRet=$('kbRet');
+kbText.placeholder=tt('kbText');
+try{kbRet.checked=localStorage.kbRet==='1';}catch(e){}
+kbRet.onchange=()=>{try{localStorage.kbRet=kbRet.checked?'1':'0';}catch(e){}};
+$('kbForm').onsubmit=e=>{
+  e.preventDefault();
+  if(!ws||ws.readyState!==1){shotShow(tt('wConnErr'));return;}
+  let [s,bad]=kbAscii(kbText.value);
+  if(kbRet.checked&&!s.endsWith('\n'))s+='\n';
+  for(let i=0;i<s.length;i+=200)ws.send('t '+s.slice(i,i+200));
+  kbText.value='';buzz();
+  if(bad)shotShow(tt('kbSkip')+bad);
+};
+// Enter = wyslij, Shift+Enter = nowa linia (RETURN w srodku tekstu)
+kbText.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('kbForm').requestSubmit();}};
+
 function vkToggle(){buzz();if(ws&&ws.readyState===1)ws.send('V');}
 $('kbVk').onclick=vkToggle;$('jVk').onclick=vkToggle;$('pVk').onclick=vkToggle;
 
@@ -684,7 +720,7 @@ function releaseAll(){
   keyBits=0;padKeys=0;spaceBit=0;kbDown.clear();kbLatch.clear();kbLock=false;kbPaint();jSpace.classList.remove('on');setNav(false);dirsOff.forEach(f=>f());setFire(false);
   mask=0;document.querySelectorAll('button[data-b].on').forEach(b=>b.classList.remove('on'));send();
 }
-document.addEventListener('contextmenu',e=>{if(view!=='wifi'&&view!=='games'&&view!=='set')e.preventDefault();});
+document.addEventListener('contextmenu',e=>{if(e.target!==kbText&&view!=='wifi'&&view!=='games'&&view!=='set')e.preventDefault();});
 addEventListener('blur',releaseAll);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll();});
 

@@ -137,7 +137,7 @@ Otwiera ją przycisk KBD albo strona WWW (*⌨ KLAWIATURA* na stronach PAD / JOY
 
 * krzyżak (albo joystick ze strony) przesuwa żółty kursor, **A / FIRE** naciska klawisz (zielony, gdy wciśnięty),
 * SHIFT, C= i CTRL są zatrzaskiwane (szare) i działają z następnym klawiszem,
-* klawisze specjalne: HOM, DEL, RETURN, RUN/STOP (STP), RESTORE (RST), kursory (DWN, RGT; z SHIFT = góra, lewo), F1–F7,
+* klawisze specjalne: HOME, DEL, RETURN, RUN/STOP (STOP), RESTORE, kursory (↑↓ = dół, ←→ = prawo; z SHIFT = góra, lewo), F1–F7 w kolumnie po prawej,
 * **B** zamyka klawiaturę (KBD też). Gdy klawiatura jest widoczna, joystick nie trafia do C64.
 
 ### Strona WWW (WiFi)
@@ -151,7 +151,7 @@ idą przez WebSocket i działają dokładnie jak fizyczne przyciski (także w NA
 |---|---|
 | **JOY 1 / JOY 2** | dotykowy joystick (8 kierunków) i FIRE dla portu 1 / 2, do tego **SPACJA** (w NAVIGATION działa jak B = wstecz), **NAVIGATION** (otwiera menu) i **⌨ KLAWIATURA** (klawiatura na LCD wł./wył.). Na PC: strzałki, Spacja/Ctrl = FIRE |
 | **PAD** | przyciski urządzenia: krzyżak, A, B, SELECT, START, NAVIGATION (= MENU), MUTE, ⌨ KLAWIATURA. Na PC: strzałki, Ctrl/Spacja = A, X = B, Tab = SELECT, Enter = START, Esc = MENU, M = MUTE |
-| **KLAWIATURA** | pełna klawiatura C64 (SHIFT, C=, CTRL zatrzaskiwane, RESTORE, klawisze F, *⌨ LCD* włącza klawiaturę na LCD) |
+| **KLAWIATURA** | pełna klawiatura C64 (SHIFT, C=, CTRL zatrzaskiwane, RESTORE, klawisze F, *⌨ LCD* włącza klawiaturę na LCD) i pole tekstowe, którego treść jest wpisywana w C64 |
 | **GRY** | lista `games/` z folderami, ▶ uruchom, usuń, wgrywanie plików z przeglądarki, wolne miejsce i nośnik (SD / flash) |
 | **⚙ WIFI** | tryb (własna sieć albo router domowy), nazwa sieci, hasło, zapisz, restart |
 
@@ -161,6 +161,11 @@ Na górze stron JOY 1, JOY 2 i PAD są skróty JOY1 / JOY2 / PAD / KLAWIATURA, i
   na krzyżaku rogi to skosy, a palec można przesuwać bez odrywania.
 * **⚙ ustawienia** otwiera ustawienia kontrolera, który jest na ekranie: kierunki (gałka albo krzyżak) i zamiana stron. Działają od razu;
   **Zapamiętaj** zapisuje je na urządzeniu w `web.cfg`, osobno dla JOY 1, JOY 2 i PAD, wspólnie dla wszystkich telefonów.
+* **Pole tekstowe** na stronie KLAWIATURA: **Wyślij** (albo Enter) wpisuje tekst w C64 klawisz po klawiszu, ok. 10 znaków na sekundę, do 4000 znaków.
+  RETURN na końcu jest naciskany tylko przy zaznaczonym *+ RETURN* (przeglądarka to pamięta). Wklejony tekst może mieć wiele linii (Shift+Enter = nowa linia),
+  koniec linii to RETURN, więc można wkleić program w BASIC-u. Wielkość liter jest zachowana tylko w trybie małych liter C64 (C= + SHIFT), w zwykłym
+  trybie wszystkie litery są wielkie. Polskie litery tracą ogonki (ą → a), a znaki, których C64 nie ma, są pomijane z komunikatem. **RUN/STOP** na tej stronie przerywa wpisywanie.
+  Podczas `LOAD` C64 nie czyta klawiatury, więc tekst wysłany w tym czasie zginie.
 * `WEB_PAD_ENABLED 0` w `board_config.h` ukrywa stronę PAD. Wtedy ze strony WWW nie da się usunąć zapisu stanu (potrzebny jest SELECT).
 * Strona główna pokazuje wersję programu.
 

@@ -20,6 +20,10 @@
  *  Kazde wcisniecie klawisza ze strony trafia do kolejki i jest podawane do C64
  *  po jednym (wcisniety, potem puszczony), wiec szybkie pisanie nie gubi klawiszy:
  *  KERNAL widzi tylko jeden z kilku klawiszy wcisnietych naraz.
+ *
+ *  Pole tekstowe na tej stronie: WebSocket "t tekst" (ESP32_WebType). Kazdy znak to klawisz (z SHIFT, gdy
+ *  trzeba) podawany tak samo jak klawisze ze strony, gdy kolejka klawiszy jest pusta. Nic nie jest wpisywane
+ *  do pamieci C64, wiec tekst wyslany w trakcie gry jej nie psuje. RUN/STOP na stronie przerywa wpisywanie.
  */
 
 #include "sysdeps.h"
@@ -36,6 +40,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cstring>
+#include <mutex>
+#include <string>
 
 
 // C64 key codes (row * 8 + column of the keyboard matrix)
@@ -78,11 +84,67 @@ static constexpr int WEB_QUEUE = 32;
 static uint64_t web_queue[WEB_QUEUE];
 static std::atomic<int> web_q_head{0}, web_q_tail{0};
 
+// Text from the web page waiting to be typed (WiFi task -> emulator task). ASCII with PETSCII meanings:
+// \ = pound, ^ = arrow up, _ = arrow left, ~ = pi, \n = RETURN
+static constexpr size_t TEXT_MAX = 4096;
+static std::mutex text_mutex;
+static std::string text_queue;
+
+void ESP32_WebType(const std::string & text)
+{
+	std::lock_guard<std::mutex> lock(text_mutex);
+	const size_t n = std::min(text.size(), TEXT_MAX - text_queue.size());
+	text_queue.append(text, 0, n);
+	LOGF_KBD("WWW tekst: %u znakow, w kolejce %u%s\n", (unsigned) text.size(), (unsigned) text_queue.size(),
+	         n < text.size() ? " (pelna, reszta pominieta)" : "");
+}
+
+// Keys for one character, 0 = the C64 keyboard does not have it
+static uint64_t char_keys(char c, bool lower_case_set)
+{
+	static const uint8_t letters[26] = { 10, 28, 20, 18, 14, 21, 26, 29, 33, 34, 37, 42, 36, 39, 38, 41, 62, 17, 13, 22, 30, 31, 9, 23, 25, 12 };
+	static const uint8_t digits[10] = { 35, 56, 59, 8, 11, 16, 19, 24, 27, 32 };
+	static const char plain[]   = " \n+-\\@*^:;=,./_";
+	static const uint8_t plain_kc[]   = { K_SPACE, K_RETURN, 40, 43, 48, 46, 49, 54, 45, 50, 53, 47, 44, 55, 57 };
+	static const char shifted[] = "!\"#$%&'()[]<>?~";
+	static const uint8_t shifted_kc[] = { 56, 59, 8, 11, 16, 19, 24, 27, 32, 45, 50, 47, 44, 55, 54 };
+	static_assert(sizeof(plain) - 1 == sizeof(plain_kc) && sizeof(shifted) - 1 == sizeof(shifted_kc));
+
+	const uint64_t shift = 1ULL << K_LSHIFT;
+	if (c >= 'a' && c <= 'z') return 1ULL << letters[c - 'a'];
+	// With the upper case / graphics set SHIFT + letter is a graphic character, so the case is ignored
+	if (c >= 'A' && c <= 'Z') return (1ULL << letters[c - 'A']) | (lower_case_set ? shift : 0);
+	if (c >= '0' && c <= '9') return 1ULL << digits[c - '0'];
+	if (c == 0) return 0;
+	if (const char * p = strchr(plain, c)) return 1ULL << plain_kc[p - plain];
+	if (const char * p = strchr(shifted, c)) return (1ULL << shifted_kc[p - shifted]) | shift;
+	return 0;
+}
+
+// Next key of the text, 0 = nothing to type (emulator task)
+static uint64_t next_text_key()
+{
+	std::lock_guard<std::mutex> lock(text_mutex);
+	if (text_queue.empty()) return 0;
+	const bool lower_case_set = (TheC64->TheVIC->ReadRegister(0x18) & 0x0e) == 0x06;	// char set at $1800
+	uint64_t keys = 0;
+	size_t used = 0;
+	while (keys == 0 && used < text_queue.size()) {
+		keys = char_keys(text_queue[used++], lower_case_set);
+	}
+	text_queue.erase(0, used);
+	return keys;
+}
+
 void ESP32_WebKeys(uint64_t mask)
 {
 	uint64_t old = web_keys.exchange(mask);
 	web_time = esp_timer_get_time();
 	uint64_t pressed = mask & ~old & ~MOD_MASK;
+	if ((pressed >> K_STOP) & 1) {
+		std::lock_guard<std::mutex> lock(text_mutex);
+		text_queue.clear();
+	}
 #ifdef LOG_KBD
 	// Diagnostics: every change of the mask from the page (time in ms, key codes held)
 	if (mask != old) {
@@ -116,37 +178,51 @@ void ESP32_WebRestore()
 
 
 /*
- *  On-screen keyboard layout (units of 2 characters)
+ *  On-screen keyboard layout (key widths in pixels of a 320 pixel wide LCD)
  */
 
 struct VKey {
-	const char * label;		// ASCII; \x1c = pound, \x1e = arrow up, \x1f = arrow left
+	const char * label;		// ASCII; \x1c = pound, \x1e = arrow up, \x1f = arrow left (char ROM), \x01..\x04 = ARROWS
 	int code;
 	int w;
+	int gap = 0;			// free space on the left side of the key
 };
 
-static const VKey row0[] = {
-	{"\x1f", 57, 1}, {"1", 56, 1}, {"2", 59, 1}, {"3", 8, 1}, {"4", 11, 1}, {"5", 16, 1}, {"6", 19, 1},
-	{"7", 24, 1}, {"8", 27, 1}, {"9", 32, 1}, {"0", 35, 1}, {"+", 40, 1}, {"-", 43, 1}, {"\x1c", 48, 1},
-	{"HOM", K_HOME, 2}, {"DEL", K_DEL, 2}, {"F1", K_F1, 2},
+// Main block 288 pixels, then a gap and the column F1 F3 F5 F7: every row with an F key is LAYOUT_W wide
+static constexpr int LAYOUT_W = 316, LAYOUT_LCD = 320, LAYOUT_ROW_H = 15;
+static constexpr int W1 = 15;			// letter, digit
+static constexpr int WF = 24, GF = 4;	// F key and the gap before it
+
+static constexpr VKey row0[] = {
+	{"\x1f", 57, W1}, {"1", 56, W1}, {"2", 59, W1}, {"3", 8, W1}, {"4", 11, W1}, {"5", 16, W1}, {"6", 19, W1},
+	{"7", 24, W1}, {"8", 27, W1}, {"9", 32, W1}, {"0", 35, W1}, {"+", 40, W1}, {"-", 43, W1}, {"\x1c", 48, W1},
+	{"HOME", K_HOME, 38}, {"DEL", K_DEL, 40}, {"F1", K_F1, WF, GF},
 };
-static const VKey row1[] = {
-	{"CTL", K_CTRL, 2}, {"Q", 62, 1}, {"W", 9, 1}, {"E", 14, 1}, {"R", 17, 1}, {"T", 22, 1}, {"Y", 25, 1},
-	{"U", 30, 1}, {"I", 33, 1}, {"O", 38, 1}, {"P", 41, 1}, {"@", 46, 1}, {"*", 49, 1}, {"\x1e", 54, 1},
-	{"RST", K_RESTORE, 2}, {"F3", K_F3, 2},
+static constexpr VKey row1[] = {
+	{"CTRL", K_CTRL, 35}, {"Q", 62, W1}, {"W", 9, W1}, {"E", 14, W1}, {"R", 17, W1}, {"T", 22, W1}, {"Y", 25, W1},
+	{"U", 30, W1}, {"I", 33, W1}, {"O", 38, W1}, {"P", 41, W1}, {"@", 46, W1}, {"*", 49, W1}, {"\x1e", 54, W1},
+	{"RESTORE", K_RESTORE, 58}, {"F3", K_F3, WF, GF},
 };
-static const VKey row2[] = {
-	{"STP", K_STOP, 2}, {"A", 10, 1}, {"S", 13, 1}, {"D", 18, 1}, {"F", 21, 1}, {"G", 26, 1}, {"H", 29, 1},
-	{"J", 34, 1}, {"K", 37, 1}, {"L", 42, 1}, {":", 45, 1}, {";", 50, 1}, {"=", 53, 1},
-	{"RETURN", K_RETURN, 3}, {"F5", K_F5, 2},
+static constexpr VKey row2[] = {
+	{"STOP", K_STOP, 36}, {"A", 10, W1}, {"S", 13, W1}, {"D", 18, W1}, {"F", 21, W1}, {"G", 26, W1}, {"H", 29, W1},
+	{"J", 34, W1}, {"K", 37, W1}, {"L", 42, W1}, {":", 45, W1}, {";", 50, W1}, {"=", 53, W1},
+	{"RETURN", K_RETURN, 72}, {"F5", K_F5, WF, GF},
 };
-static const VKey row3[] = {
-	{"SHF", K_LSHIFT, 2}, {"Z", 12, 1}, {"X", 23, 1}, {"C", 20, 1}, {"V", 31, 1}, {"B", 28, 1}, {"N", 39, 1},
-	{"M", 36, 1}, {",", 47, 1}, {".", 44, 1}, {"/", 55, 1}, {"SHF", K_RSHIFT, 2},
-	{"DWN", K_CRSR_UD, 2}, {"RGT", K_CRSR_LR, 2}, {"F7", K_F7, 2},
+static constexpr VKey row3[] = {
+	{"SHIFT", K_LSHIFT, 43}, {"Z", 12, W1}, {"X", 23, W1}, {"C", 20, W1}, {"V", 31, W1}, {"B", 28, W1}, {"N", 39, W1},
+	{"M", 36, W1}, {",", 47, W1}, {".", 44, W1}, {"/", 55, W1}, {"SHIFT", K_RSHIFT, 43},
+	{"\x01\x02", K_CRSR_UD, 26}, {"\x03\x04", K_CRSR_LR, 26}, {"F7", K_F7, WF, GF},
 };
-static const VKey row4[] = {
-	{"C=", K_CBM, 2}, {"SPACE", K_SPACE, 10},
+static constexpr VKey row4[] = {
+	{"C=", K_CBM, 35}, {"SPACE", K_SPACE, 178, 20},
+};
+
+// Arrows of the cursor keys (the char ROM has only up and left): up, down, left, right
+static const uint8_t ARROWS[4][8] = {
+	{ 0x18, 0x3c, 0x7e, 0xff, 0x18, 0x18, 0x18, 0x18 },
+	{ 0x18, 0x18, 0x18, 0x18, 0xff, 0x7e, 0x3c, 0x18 },
+	{ 0x10, 0x30, 0x7f, 0xff, 0x7f, 0x30, 0x10, 0x00 },
+	{ 0x08, 0x0c, 0xfe, 0xff, 0xfe, 0x0c, 0x08, 0x00 },
 };
 
 struct VRow {
@@ -156,14 +232,15 @@ struct VRow {
 #define ROW(r) { r, (int) (sizeof(r) / sizeof(r[0])) }
 static const VRow rows[] = { ROW(row0), ROW(row1), ROW(row2), ROW(row3), ROW(row4) };
 static constexpr int NROWS = 5;
-static constexpr int UNITS = 20;		// width of the widest row
 
-static int row_units(int r)
+template <size_t N> static constexpr int row_width(const VKey (&r)[N])
 {
-	int u = 0;
-	for (int i = 0; i < rows[r].n; ++i) u += rows[r].keys[i].w;
-	return u;
+	int w = 0;
+	for (const VKey & k : r) w += k.gap + k.w;
+	return w;
 }
+static_assert(row_width(row0) == LAYOUT_W && row_width(row1) == LAYOUT_W && row_width(row2) == LAYOUT_W
+              && row_width(row3) == LAYOUT_W && row_width(row4) <= LAYOUT_W);
 
 static bool is_modifier(int code)
 {
@@ -192,7 +269,8 @@ static uint8_t * ov_buf[2] = { nullptr, nullptr };
 static uint8_t * ov = nullptr;					// back buffer: draw_overlay() draws here
 static std::atomic<uint8_t *> ov_front{nullptr};	// finished keyboard, shown by the LCD
 static std::atomic<const uint8_t *> ov_reading{nullptr};
-static int ov_w = 0, ov_h = 0, ov_y = 0, unit = 16;
+static int ov_w = 0, ov_h = 0, ov_y = 0;
+static int kb_w = LAYOUT_LCD, row_h = LAYOUT_ROW_H;	// keyboard width and row height on this LCD
 static std::atomic<bool> ov_show{false};
 
 void ESP32_VKbdToggle()
@@ -207,10 +285,11 @@ bool ESP32_VKbdVisible()
 
 static void key_x(int r, int c, int & x0, int & x1)
 {
-	int u = (UNITS - row_units(r)) / 2;		// rows are centered
-	for (int i = 0; i < c; ++i) u += rows[r].keys[i].w;
-	x0 = u * unit;
-	x1 = (u + rows[r].keys[c].w) * unit;
+	int x = (LAYOUT_LCD - LAYOUT_W) / 2;
+	for (int i = 0; i < c; ++i) x += rows[r].keys[i].gap + rows[r].keys[i].w;
+	x += rows[r].keys[c].gap;
+	x0 = x * kb_w / LAYOUT_LCD;
+	x1 = (x + rows[r].keys[c].w) * kb_w / LAYOUT_LCD;
 }
 
 static void move_vert(int dr)
@@ -235,7 +314,7 @@ static void draw_char(int x, int y, uint8_t c, uint8_t fg)
 	else if (c == '@') sc = 0x00;
 	else if (c >= 'A' && c <= 'Z') sc = c;		// upper case letters: 0x41..0x5a
 	else sc = c & 0x3f;
-	const uint8_t * glyph = TheC64->Char + 0x800 + sc * 8;
+	const uint8_t * glyph = (c >= 1 && c <= 4) ? ARROWS[c - 1] : TheC64->Char + 0x800 + sc * 8;
 	for (int gy = 0; gy < 8; ++gy) {
 		if (y + gy < 0 || y + gy >= ov_h) continue;
 		uint8_t * p = ov + (y + gy) * ov_w + x;
@@ -249,9 +328,9 @@ static void draw_overlay()
 {
 	// C64 colors: 0 black, 1 white, 7 yellow, 11 dark grey, 13 light green, 15 light grey
 	memset(ov, OV_CLEAR, ov_w * ov_h);
-	const int x_off = (ov_w - UNITS * unit) / 2;
+	const int x_off = (ov_w - kb_w) / 2;
 	for (int y = 0; y < ov_h; ++y) {
-		memset(ov + y * ov_w + std::max(0, x_off - 2), 11, std::min(ov_w, UNITS * unit + 4));
+		memset(ov + y * ov_w + x_off, 11, kb_w);
 	}
 	for (int r = 0; r < NROWS; ++r) {
 		for (int c = 0; c < rows[r].n; ++c) {
@@ -260,7 +339,7 @@ static void draw_overlay()
 			key_x(r, c, x0, x1);
 			x0 += x_off + 1;
 			x1 += x_off - 1;
-			const int y0 = 2 + r * unit + 1, y1 = 2 + (r + 1) * unit - 1;
+			const int y0 = 2 + r * row_h + 1, y1 = 2 + (r + 1) * row_h - 1;
 			uint8_t bg = 1, fg = 0;		// white key, black label
 			if (k.code < 64 && (latched >> k.code) & 1) bg = 15;
 			if (r == cur_row && c == cur_col) bg = (pressed_code >= 0) ? 13 : 7;
@@ -280,9 +359,10 @@ static void show(bool on)
 	if (on && ov == nullptr) {
 		int x, y, w, h;
 		ESP32_LCDViewport(x, y, w, h);
-		unit = std::min(16, (w - 4) / UNITS);
+		kb_w = std::min(LAYOUT_LCD, w);
+		row_h = LAYOUT_ROW_H * kb_w / LAYOUT_LCD;
 		ov_w = w;
-		ov_h = NROWS * unit + 4;
+		ov_h = NROWS * row_h + 4;
 		ov_y = h - ov_h;		// bottom of the LCD picture
 		for (auto & b : ov_buf) {
 			b = (uint8_t *) heap_caps_malloc(ov_w * ov_h, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -447,6 +527,9 @@ void ESP32_VKbdKeys(uint8_t * key_matrix, uint8_t * rev_matrix)
 			held = 0;		// the new key replaces a held one
 			LOGF_KBD("C64 %lu ms: klawisz %d\n", (unsigned long) (esp_timer_get_time() / 1000),
 			         __builtin_ctzll(playing & ~MOD_MASK));
+		} else if ((playing = next_text_key()) != 0) {
+			phase_start = now_c;
+			held = 0;
 		}
 	}
 	// While a queue entry is pressed, only its own SHIFT / C= / CTRL count (from the moment it

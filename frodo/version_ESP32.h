@@ -12,6 +12,6 @@
 #define VERSION_ESP32_H
 
 #define APP_NAME     "Emu64"
-#define APP_VERSION  "1.0.1"
+#define APP_VERSION  "1.0.2"
 
 #endif // VERSION_ESP32_H
