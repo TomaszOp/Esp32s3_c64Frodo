@@ -73,6 +73,7 @@ extern volatile bool ESP32_NavOpen;		// NAV is on screen		// nazwa pliku dla LOA
 void ESP32_NavLoadSettings();			// glosnosc, jasnosc z SETTINGS_FILE
 void ESP32_NavRequestRun(const std::string & path);	// uruchom gre (z WWW), wykonane w vblank
 void ESP32_NavPoll();				// w vblank: wykonaj zlecenia z WWW
+const std::string & ESP32_NavGamePath();	// plik ostatnio uruchomionej gry, pusty = zadna (tylko zadanie emulatora)
 
 // --- wifi_ESP32.cpp: WiFi + strona WWW (joystick, przyciski, gry)
 void ESP32_WiFiInit();				// w setup(), przed emulatorem: rezerwuje pamiec WiFi

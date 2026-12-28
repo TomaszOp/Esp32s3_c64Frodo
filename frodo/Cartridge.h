@@ -26,6 +26,16 @@
 #include <string>
 
 
+// Cartridge state for snapshots (selected bank and memory mapping)
+struct CartridgeState {
+	uint32_t num_banks;		// Number of banks of the inserted ROM cartridge, 0 = none
+	uint32_t bank;
+	bool not_exrom;
+	bool not_game;
+	bool disable_io2;
+};
+
+
 // Base class for cartridges
 class Cartridge {
 public:
@@ -35,6 +45,10 @@ public:
 	static Cartridge * FromFile(const std::string & path, std::string & ret_error_msg);
 
 	virtual void Reset() { }
+
+	// State is only kept for ROM cartridges
+	virtual void GetState(CartridgeState * s) const { *s = CartridgeState(); }
+	virtual void SetState(const CartridgeState * s) { }
 
 	// Default for $8000..$9fff is to read RAM
 	virtual uint8_t ReadROML(uint16_t adr, uint8_t ram_byte, bool notLoram)
@@ -78,11 +92,17 @@ public:
 
 	uint8_t * ROM() const { return rom; }
 
+	void GetState(CartridgeState * s) const override;
+	void SetState(const CartridgeState * s) override;
+
 	const unsigned numBanks;
 	const unsigned bankSize;
 
 protected:
 	uint8_t * rom = nullptr;	// Pointer to ROM contents
+
+	unsigned bank = 0;			// Selected bank (banked cartridges)
+	bool disableIO2 = false;	// Flag: I/O 2 area disabled (Super Games)
 };
 
 
@@ -117,9 +137,6 @@ public:
 
 	uint8_t ReadIO1(uint16_t adr, uint8_t bus_byte) override;
 	void WriteIO1(uint16_t adr, uint8_t byte) override;
-
-protected:
-	unsigned bank = 0;	// Selected bank
 };
 
 
@@ -134,9 +151,6 @@ public:
 	uint8_t ReadROMH(uint16_t adr, uint8_t ram_byte, uint8_t basic_byte, bool notLoram, bool notHiram) override;
 
 	void WriteIO1(uint16_t adr, uint8_t byte) override;
-
-protected:
-	unsigned bank = 0;	// Selected bank
 };
 
 
@@ -150,9 +164,6 @@ public:
 	uint8_t ReadROML(uint16_t adr, uint8_t ram_byte, bool notLoram) override;
 
 	void WriteIO1(uint16_t adr, uint8_t byte) override;
-
-protected:
-	unsigned bank = 0;	// Selected bank
 };
 
 
@@ -167,10 +178,6 @@ public:
 	uint8_t ReadROMH(uint16_t adr, uint8_t ram_byte, uint8_t basic_byte, bool notLoram, bool notHiram) override;
 
 	void WriteIO2(uint16_t adr, uint8_t byte) override;
-
-protected:
-	unsigned bank = 0;			// Selected bank
-	bool disableIO2 = false;	// Flag: I/O 2 area disabled
 };
 
 
@@ -185,9 +192,6 @@ public:
 
 	uint8_t ReadIO1(uint16_t adr, uint8_t bus_byte) override;
 	void WriteIO1(uint16_t adr, uint8_t byte) override;
-
-protected:
-	unsigned bank = 0;	// Selected bank
 };
 
 
@@ -201,9 +205,6 @@ public:
 	uint8_t ReadROML(uint16_t adr, uint8_t ram_byte, bool notLoram) override;
 
 	uint8_t ReadIO1(uint16_t adr, uint8_t bus_byte) override;
-
-protected:
-	unsigned bank = 0;	// Selected bank
 };
 
 
@@ -216,9 +217,6 @@ public:
 
 	uint8_t ReadROML(uint16_t adr, uint8_t ram_byte, bool notLoram) override;
 	uint8_t ReadROMH(uint16_t adr, uint8_t ram_byte, uint8_t basic_byte, bool notLoram, bool notHiram) override;
-
-protected:
-	unsigned bank = 0;	// Selected ROMH bank
 };
 
 
@@ -232,9 +230,6 @@ public:
 	uint8_t ReadROML(uint16_t adr, uint8_t ram_byte, bool notLoram) override;
 
 	void WriteIO1(uint16_t adr, uint8_t byte) override;
-
-protected:
-	unsigned bank = 0;	// Selected bank
 };
 
 
@@ -249,9 +244,6 @@ public:
 	uint8_t ReadROMH(uint16_t adr, uint8_t ram_byte, uint8_t basic_byte, bool notLoram, bool notHiram) override;
 
 	void WriteIO1(uint16_t adr, uint8_t byte) override;
-
-protected:
-	unsigned bank = 0;	// Selected ROMH bank
 };
 
 

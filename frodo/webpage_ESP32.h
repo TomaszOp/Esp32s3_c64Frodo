@@ -15,9 +15,13 @@
  *    "K:hex"              Klawiatura: maska wcisnietych klawiszy C64 (bit = kod 0..63, 16 cyfr hex)
  *    "R"                  RESTORE,  "V" = klawiatura na LCD wlacz / wylacz
  *  Joy 1 / Joy 2 steruja tez menu NAV (kierunki + FIRE = A), przycisk NAVIGATION wysyla "B:256" (MENU).
+ *  Kazda z tych stron ma galke albo krzyzak, strone ustawien (/joy1/set, /joy2/set, /pad/set) i ikone
+ *  aparatu = print screen gry (POST /api/shot).
  *  Na gorze Joy 1 / Joy 2 / Pad sa skroty do przelaczania miedzy tymi stronami.
  *
  *  %BKEY% %SKEY% %TKEY% - nazwy klawiszy C64 pod B / SELECT / START (board_config.h)
+ *  %VERSION% %PADON%    - wersja programu (version_ESP32.h), WEB_PAD_ENABLED (board_config.h)
+ *  %CTLJSON%            - ustawienia stron Joy 1 / Joy 2 / Pad z web.cfg (wstawia serwer)
  *  %LANG% %LANGJSON%    - jezyk z NAV i napisy WWW(...) z lang_xx.h (wstawia serwer)
  *  Napisy: element z data-t="klucz" dostaje L.klucz, w JS t('klucz').
  */
@@ -44,7 +48,11 @@ font:bold 15px monospace;padding:6px 10px;touch-action:manipulation}
 header button{white-space:nowrap}
 @media (max-width:820px){header{gap:5px;padding:4px 6px}header button{font-size:12px;padding:5px 6px}#st{min-width:0}}
 #st.on{color:#7f7}
-body.menu #back,body.menu #swap,body.wifi #swap,body.games #swap,body.kbd #swap{visibility:hidden}
+body.menu #back,body.menu #setBtn,body.wifi #setBtn,body.games #setBtn,body.kbd #setBtn,body.set #setBtn{visibility:hidden}
+#shotBtn{display:none}
+#fs svg{display:block;width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2}
+body.joy #shotBtn,body.pad #shotBtn{display:block}
+@media (orientation:portrait){header,#tabs{gap:3px}header button{padding:5px 4px}#fs svg{width:1em;height:1em}header #st{font-size:0}#st::before{content:"\25CF";font-size:12px}}		/* pionowo brakuje miejsca */
 #tabs{display:none;gap:6px;flex:1;justify-content:center}
 body.ctl #tabs{display:flex}
 body.ctl #title{display:none}
@@ -55,7 +63,7 @@ main.view{align-items:center;justify-content:space-between;padding:2vmin 4vmin;g
 main.view.show{display:flex}
 main.swap{flex-direction:row-reverse}
 @media (orientation:portrait){
-  body:not(.menu):not(.wifi):not(.games) #hint{display:block}
+  body:not(.menu):not(.wifi):not(.games):not(.set) #hint{display:block}
   main.view{flex-direction:column-reverse;justify-content:space-around}
   main.swap{flex-direction:column}
 }
@@ -102,13 +110,36 @@ height:clamp(80px,30vmin,180px);font:bold clamp(22px,7vmin,40px) monospace;color
 #vWifi small{opacity:.8}
 #wMsg{min-height:1.4em;font-weight:bold}
 #wMsg.err{color:#ff8080}#wMsg.ok{color:#7f7}
+/* ---- ustawienia kontrolera ---- */
+#vSet.show{display:block;overflow:auto;touch-action:pan-y}
+#vSet>div{max-width:460px;margin:0 auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px;font-size:17px}
+#vSet fieldset{border:2px solid #7869c4;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:10px}
+#vSet label{display:flex;align-items:center;gap:10px}
+#vSet input{width:22px;height:22px;accent-color:#a5a5ff}
+#vSet button{font:bold 17px monospace;padding:12px;border:none;border-radius:10px;color:#40318d;background:#a5a5ff;touch-action:manipulation}
+#sMsg{min-height:1.4em;font-weight:bold}
+/* ---- okladka: napis i pytanie, nie zaslania galki ani FIRE ---- */
+#shot{display:none;position:fixed;left:50%;top:48px;transform:translateX(-50%);z-index:9;max-width:min(80vw,340px);padding:10px;
+flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:14px;background:#2b2160;color:#fff;border:2px solid #a5a5ff;border-radius:12px;pointer-events:none}
+#shot.show{display:flex}
+#shot.ask{pointer-events:auto}
+#shot div{display:none;gap:10px}
+#shot.ask div{display:flex}
+#shot span{word-break:break-word}
+#shot button{font:bold 15px monospace;padding:10px 14px;border:none;border-radius:10px;color:#40318d;background:#a5a5ff;touch-action:manipulation}
+/* ---- galka albo krzyzak (klasa analog) ---- */
+main.analog .dp,main:not(.analog) .stick{display:none}
+.dp{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(3,var(--s));gap:1vmin;touch-action:none}
+.dp i{display:flex;align-items:center;justify-content:center;font:bold calc(var(--s) * .4) monospace;color:#40318d;background:#a5a5ff;border-radius:12px;pointer-events:none}
+.dp i.on{background:#fff;transform:scale(.95)}
+#jDp{--s:min(23vmin,14.5vw,140px)}
 /* ---- joystick ---- */
-#base{position:relative;flex:0 0 auto;width:min(72vmin,46vw,440px);height:min(72vmin,46vw,440px);border-radius:50%;
+.stick{position:relative;flex:0 0 auto;width:min(72vmin,46vw,440px);height:min(72vmin,46vw,440px);border-radius:50%;
 background:radial-gradient(circle,#352a78 0,#2b2160 70%);border:4px solid #7869c4;touch-action:none}
-#base::before,#base::after{content:"";position:absolute;background:#7869c4;opacity:.35}
-#base::before{left:50%;top:8%;bottom:8%;width:3px;margin-left:-1px}
-#base::after{top:50%;left:8%;right:8%;height:3px;margin-top:-1px}
-#knob{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;
+.stick::before,.stick::after{content:"";position:absolute;background:#7869c4;opacity:.35}
+.stick::before{left:50%;top:8%;bottom:8%;width:3px;margin-left:-1px}
+.stick::after{top:50%;left:8%;right:8%;height:3px;margin-top:-1px}
+.stick b{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;
 background:#a5a5ff;box-shadow:0 4px 10px #0008;touch-action:none;z-index:1}
 #fire{flex:0 0 auto;width:min(56vmin,34vw,300px);height:min(56vmin,34vw,300px);border-radius:50%;border:4px solid #ffaaaa;
 background:#c04040;color:#fff;font:bold clamp(18px,7vmin,34px) monospace;touch-action:none}
@@ -119,15 +150,15 @@ background:#a5a5ff;border:none;border-radius:12px;touch-action:none}
 #jmid button small{display:block;font-size:.6em;font-weight:normal}
 #jmid button.on{background:#fff;transform:scale(.95)}
 #jmid button.txt{background:#7869c4;color:#fff}
-@media (orientation:portrait){#jmid{flex-direction:row;gap:2vmin}#jmid button{width:min(29vw,150px);padding:0 4px;font-size:clamp(13px,4vmin,22px)}}
-@media (orientation:portrait){#base{width:min(80vw,46vh);height:min(80vw,46vh)}#fire{width:min(50vw,28vh);height:min(50vw,28vh)}}
+@media (orientation:portrait){#jmid{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:2vmin}#jmid button{width:min(29vw,150px);padding:0 4px;font-size:clamp(13px,4vmin,22px)}}
+@media (orientation:portrait){#base{width:min(80vw,42vh);height:min(80vw,42vh)}#jDp{--s:min(25vw,13vh)}#fire{width:min(50vw,28vh);height:min(50vw,28vh)}}
 /* ---- pad ---- */
 button[data-b]{touch-action:none;font:bold clamp(13px,4vmin,20px) monospace;color:#40318d;background:#a5a5ff;
 border:none;border-radius:12px;padding:0;line-height:1.1}
 button[data-b] small{display:block;font-size:.6em;font-weight:normal}
 button[data-b].on{background:#fff;transform:scale(.95)}
-#pad{flex:0 0 auto;display:grid;--s:min(22vmin,10.5vw,120px);grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(3,var(--s));gap:1vmin}
-#pad button{font-size:calc(var(--s) * .4)}
+#pad{--s:min(22vmin,10.5vw,120px)}
+#pBase{width:min(68vmin,33vw,370px);height:min(68vmin,33vw,370px)}
 #mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vmin;min-width:0}
 #mid div{display:flex;gap:2vmin}
 #mid button{width:min(12vw,130px);height:min(12vmin,56px)}
@@ -155,11 +186,11 @@ line-height:1;display:flex;flex-direction:column;align-items:center;justify-cont
 #kbBar{display:flex;gap:2vmin;margin-top:1.2vmin;align-items:center}
 #kbBar button{white-space:nowrap;height:auto;padding:8px 14px;background:#7869c4;color:#fff;font:bold 15px monospace;box-shadow:none}
 #kbBar span{font-size:12px;opacity:.8}
-@media (orientation:portrait){#pad{--s:min(20vw,11vh)}#ab{--s:min(24vw,13vh)}#mid{flex:0 0 auto}#mid button{width:min(30vw,130px)}}
+@media (orientation:portrait){#pad{--s:min(20vw,11vh)}#pBase{width:min(62vw,34vh);height:min(62vw,34vh)}#ab{--s:min(24vw,13vh)}#mid{flex:0 0 auto}#mid button{width:min(30vw,130px)}}
 </style></head><body class="menu">
-<header><button id="back">&lt; menu</button><button id="swap" data-t="swap"></button><b id="title">Retro-64</b>
+<header><button id="back">&lt; menu</button><button id="setBtn"></button><b id="title">Retro-64</b>
 <span id="tabs"><button data-go="joy1" id="tJoy1">JOY 1</button><button data-go="joy2" id="tJoy2">JOY 2</button><button data-go="pad" id="tPad">PAD</button><button data-go="kbd" id="tKbd" data-t="kbd"></button></span>
-<button id="fs"></button><span id="st">...</span></header>
+<button id="shotBtn" aria-label="screenshot">&#128247;</button><button id="fs"></button><span id="st">...</span></header>
 <div id="hint" data-t="hint"></div>
 
 <div id="vMenu" class="view show">
@@ -171,23 +202,23 @@ line-height:1;display:flex;flex-direction:column;align-items:center;justify-cont
 <button data-go="kbd" data-t="kbd" class="long"></button>
 </nav>
 <nav><button class="small" data-go="wifi">&#9881; WIFI</button></nav>
-<p data-t="menuHelp"></p>
+<p><span data-t="menuHelp"></span><br><small id="ver"><span data-t="version"></span> %VERSION%</small></p>
 </div>
 
 <main id="vJoy" class="view"><button id="fire">FIRE</button>
-<div id="jmid"><button id="jNav">NAVIGATION<small data-t="navSmall"></small></button><button id="jSpace"><span data-t="space"></span><small data-t="spaceSmall"></small></button><button id="jVk" class="txt" data-t="vkBtn"></button></div>
-<div id="base"><div id="knob"></div></div></main>
+<div id="jmid"><button id="jNav">NAVIGATION<small data-t="navSmall"></small></button><button id="jSpace"><span data-t="space"></span><small data-t="spaceSmall"></small></button><button id="jVk" class="txt" data-t="vkBtn"></button>
+<button class="txt dirBtn"></button></div>
+<div class="stick" id="base"><b></b></div>
+<div class="dp" id="jDp"><u></u><i>&#9650;</i><u></u><i>&#9664;</i><u></u><i>&#9654;</i><u></u><i>&#9660;</i></div></main>
 
 <main id="vPad" class="view">
-<div id="pad">
-<span></span><button data-b="0">&#9650;</button><span></span>
-<button data-b="2">&#9664;</button><span></span><button data-b="3">&#9654;</button>
-<span></span><button data-b="1">&#9660;</button><span></span>
-</div>
+<div class="stick" id="pBase"><b></b></div>
+<div class="dp" id="pad"><u></u><i>&#9650;</i><u></u><i>&#9664;</i><u></u><i>&#9654;</i><u></u><i>&#9660;</i></div>
 <div id="mid">
 <div><button data-b="8" id="pNav">NAVIGATION<small data-t="navSmall"></small></button><button data-b="9">MUTE</button></div>
 <div><button data-b="6">SELECT<small>%SKEY%</small></button><button data-b="7">START<small>%TKEY%</small></button></div>
 <div><button class="txt" id="pVk" data-t="vkBtn"></button></div>
+<div><button class="txt dirBtn"></button></div>
 </div>
 <div id="ab"><button id="bB" data-b="5">B<small>%BKEY%</small></button><button id="bA" data-b="4">A<small>FIRE</small></button></div>
 </main>
@@ -207,6 +238,18 @@ line-height:1;display:flex;flex-direction:column;align-items:center;justify-cont
 <small id="gFree"></small>
 <small data-t="gHelp"></small>
 </div></div>
+
+<div id="vSet" class="view"><div>
+<fieldset><legend data-t="setDirs"></legend>
+<label><input type="radio" name="dirs" value="1"> <span data-t="stick"></span></label>
+<label><input type="radio" name="dirs" value="0"> <span data-t="cross"></span></label>
+</fieldset>
+<label><input type="checkbox" id="sSwap"> <span data-t="swap"></span></label>
+<button id="sSave" data-t="remember"></button>
+<div id="sMsg"></div>
+</div></div>
+
+<div id="shot"><span></span><div><button id="shYes" data-t="shotYes"></button><button id="shNo" data-t="shotNo"></button></div></div>
 
 <div id="vWifi" class="view">
 <form id="wForm" autocomplete="off">
@@ -232,10 +275,17 @@ const L=%LANGJSON%;
 const t=k=>L[k]!==undefined?L[k]:k;
 const tt=k=>{const d=document.createElement('textarea');d.innerHTML=t(k);return d.value;};	// bez znacznikow HTML (prompt, confirm)
 document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=t(e.dataset.t));
+const PADON=%PADON%;	// 0 = strona PAD ukryta (WEB_PAD_ENABLED w board_config.h)
+if(!PADON){
+  document.querySelectorAll('[data-go=pad]').forEach(e=>e.remove());
+  const h=document.querySelector('[data-t=menuHelp]');h.innerHTML=t('menuHelp').replace(/, Pad = [^)]*\)/,'');	// opis bez PAD
+}
 const UP=1,DOWN=2,LEFT=4,RIGHT=8,FIRE=16;
 let view='menu',port=2;
-let dirBits=0,fireBit=0,keyBits=0,mask=0,padKeys=0,spaceBit=0;const SPACE=32;
+let dirBits=0,fireBit=0,keyBits=0,mask=0,padKeys=0,padDir=0,spaceBit=0;const SPACE=32;
 let kbDown=new Set(),kbLatch=new Set(),kbLock=false;
+let ctl='joy2';			// kontroler na ekranie albo ten, ktorego ustawienia sa otwarte
+const C=%CTLJSON%;	// ustawienia {joy1:{swap,analog},joy2:...,pad:...}
 const $=id=>document.getElementById(id);
 const st=$('st');
 
@@ -249,11 +299,11 @@ function connect(){
 }
 function msg(){
   if(view==='joy')return port+':'+(dirBits|fireBit|keyBits|spaceBit);
-  if(view==='pad')return 'B:'+(mask|padKeys);
+  if(view==='pad')return 'B:'+(mask|padKeys|padDir);
   if(view==='kbd')return 'K:'+kbHex();
   return null;
 }
-function active(){return view==='joy'?(dirBits|fireBit|keyBits|spaceBit)!==0:view==='pad'?(mask|padKeys)!==0:view==='kbd'?kbHex()!=='0000000000000000':false;}
+function active(){return view==='joy'?(dirBits|fireBit|keyBits|spaceBit)!==0:view==='pad'?(mask|padKeys|padDir)!==0:view==='kbd'?kbHex()!=='0000000000000000':false;}
 function send(force){
   const m=msg();
   if(m&&ws&&ws.readyState===1&&(force||m!==sent)){ws.send(m);sent=m;}
@@ -264,9 +314,12 @@ function buzz(){if(navigator.vibrate)navigator.vibrate(12);}
 
 // ---- widoki (bez przeladowania strony, pelny ekran zostaje) ----
 function show(name,push){
-  releaseAll();
+  releaseAll();shotHide();
+  if(!PADON&&name.startsWith('pad'))name='';
+  const set=/^(joy1|joy2|pad)\/set$/.exec(name);
   let id='vMenu',title='Retro-64';
-  if(name==='joy1'||name==='joy2'){view='joy';port=name==='joy1'?1:2;id='vJoy';title='JOY '+port;}
+  if(set){view='set';ctl=set[1];id='vSet';title=ctlName()+' - '+tt('settings');setFill();}
+  else if(name==='joy1'||name==='joy2'){view='joy';port=name==='joy1'?1:2;id='vJoy';title='JOY '+port;}
   else if(name==='pad'){view='pad';id='vPad';title='PAD';}
   else if(name==='wifi'){view='wifi';id='vWifi';title='WIFI';wifiLoad();}
   else if(name==='kbd'){view='kbd';id='vKbd';title=tt('kbd');}
@@ -277,10 +330,15 @@ function show(name,push){
   document.body.classList.toggle('wifi',view==='wifi');
   document.body.classList.toggle('games',view==='games');
   document.body.classList.toggle('kbd',view==='kbd');
+  if(view==='joy'||view==='pad'){ctl=name;ctlApply();}
+  $('back').textContent='< '+(view==='set'?ctlName():'menu');
+  document.body.classList.toggle('set',view==='set');
+  document.body.classList.toggle('joy',view==='joy');
+  document.body.classList.toggle('pad',view==='pad');
   document.body.classList.toggle('ctl',view==='joy'||view==='pad'||view==='kbd');
   $('tJoy1').classList.toggle('cur',view==='joy'&&port===1);
   $('tJoy2').classList.toggle('cur',view==='joy'&&port===2);
-  $('tPad').classList.toggle('cur',view==='pad');
+  if(PADON)$('tPad').classList.toggle('cur',view==='pad');
   $('tKbd').classList.toggle('cur',view==='kbd');
   $('title').textContent=title;
   document.title=view==='menu'?title:'Retro-64 '+title;
@@ -288,15 +346,71 @@ function show(name,push){
   if(push)history.pushState(null,'','/'+name);
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go,true));
-$('back').onclick=()=>show('',true);
+$('back').onclick=()=>show(view==='set'?ctl:'',true);
 addEventListener('popstate',()=>show(location.pathname.replace('/',''),false));
-$('swap').onclick=()=>document.querySelectorAll('main.view').forEach(m=>m.classList.toggle('swap'));
+$('setBtn').onclick=()=>show(ctl+'/set',true);
+
+// ---- ustawienia kontrolera: dzialaja od razu, "Zapamietaj" zapisuje je na urzadzeniu (web.cfg) ----
+function ctlName(){return {joy1:'JOY 1',joy2:'JOY 2',pad:'PAD'}[ctl];}
+function ctlApply(){
+  const m=$(ctl==='pad'?'vPad':'vJoy'),c=C[ctl];
+  m.classList.toggle('swap',!!c.swap);m.classList.toggle('analog',!!c.analog);
+  m.querySelector('.dirBtn').innerHTML=t(c.analog?'cross':'stick');	// napis = na co zmieni
+}
+document.querySelectorAll('.dirBtn').forEach(b=>b.onclick=()=>{releaseAll();C[ctl].analog=C[ctl].analog?0:1;ctlApply();});
+function sSay(m,err){$('sMsg').textContent=m;$('sMsg').style.color=err?'#f88':'#7f7';}
+function setFill(){
+  document.querySelector('input[name=dirs][value="'+(C[ctl].analog?1:0)+'"]').checked=true;
+  $('sSwap').checked=!!C[ctl].swap;sSay('');
+}
+document.querySelectorAll('input[name=dirs]').forEach(r=>r.onchange=()=>{C[ctl].analog=+r.value;sSay('');});
+$('sSwap').onchange=e=>{C[ctl].swap=e.target.checked?1:0;sSay('');};
+$('sSave').onclick=async()=>{
+  try{
+    const r=await fetch('/api/ctl?c='+ctl+'&swap='+C[ctl].swap+'&analog='+C[ctl].analog,{method:'POST'});
+    sSay(r.ok?tt('remembered'):await r.text(),!r.ok);
+  }catch(e){sSay(tt('wConnErr'),true);}
+};
+
+// ---- okladka gry (print screen) ----
+let shBusy=false,shTimer=0;
+function shotHide(){clearTimeout(shTimer);$('shot').className='';}
+function shotShow(text,ask){
+  const s=$('shot');
+  clearTimeout(shTimer);
+  s.querySelector('span').textContent=text;
+  s.className=ask?'show ask':'show';
+  if(!ask)shTimer=setTimeout(shotHide,2000);
+}
+async function shot(force){
+  if(shBusy)return;
+  shBusy=true;shotHide();
+  try{
+    const r=await fetch('/api/shot?force='+(force?1:0),{method:'POST'});
+    if(r.ok)shotShow(tt('shotSaved'));
+    else if(r.status===409)shotShow(tt('shotBasic'),true);
+    else shotShow(await r.text());
+  }catch(e){shotShow(tt('wConnErr'));}
+  shBusy=false;
+}
+$('shotBtn').onclick=()=>{buzz();shot(false);};
+$('shYes').onclick=()=>shot(true);$('shNo').onclick=shotHide;
 
 // ---- pelny ekran + orientacja pozioma (Android) ----
 const fs=$('fs'),de=document.documentElement;
 const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 if(!(de.requestFullscreen||de.webkitRequestFullscreen))fs.style.display='none';
-function fsLabel(){fs.innerHTML=t(isFs()?'fsExit':'fs');}
+{ // przycisk ustawien: sama ikona, napis tylko jako podpowiedz
+  const b=$('setBtn');b.innerHTML=t('settings');
+  const [ic,...txt]=b.textContent.split(' ');
+  b.textContent=ic;b.title=txt.join(' ');b.setAttribute('aria-label',b.title);
+}
+// ikona: rogi na zewnatrz = wlacz, rogi do srodka = wylacz; napis tylko jako podpowiedz
+function fsLabel(){
+  const on=isFs(),s=t(on?'fsExit':'fs');
+  fs.innerHTML='<svg viewBox="0 0 16 16"><path d="'+(on?'M6 1v5H1M10 1v5h5M6 15v-5H1M10 15v-5h5':'M1 6V1h5M15 6V1h-5M1 10v5h5M15 10v5h-5')+'"/></svg>';
+  fs.title=s;fs.setAttribute('aria-label',s);
+}
 fsLabel();
 document.addEventListener('fullscreenchange',fsLabel);
 document.addEventListener('webkitfullscreenchange',fsLabel);
@@ -310,30 +424,52 @@ fs.onclick=async()=>{
   }catch(e){}
 };
 
-// ---- galka: 8 kierunkow ----
-const base=$('base'),knob=$('knob');
-let stickId=null;
-function moveStick(e){
-  const r=base.getBoundingClientRect();
-  const R=r.width/2;
-  let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);
-  const d=Math.hypot(dx,dy),max=R*0.62;
-  if(d>max){dx=dx*max/d;dy=dy*max/d;}
-  knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
-  let b=0;
-  if(d>R*0.22){
-    const a=Math.atan2(-dy,dx)*180/Math.PI;          // 0 = prawo, 90 = gora
-    const s=Math.round(((a+360)%360)/45)%8;           // 8 sektorow po 45 stopni
-    b=[RIGHT,UP|RIGHT,UP,UP|LEFT,LEFT,DOWN|LEFT,DOWN,DOWN|RIGHT][s];
-  }
-  if(b!==dirBits&&b)buzz();
-  dirBits=b;send();
+// ---- galka i krzyzak: 8 kierunkow, set(bity) ----
+function stick(base,set){
+  const knob=base.querySelector('b');
+  let id=null,old=0;
+  const off=()=>{id=null;old=0;knob.style.transform='';set(0);};
+  const move=e=>{
+    const r=base.getBoundingClientRect();
+    const R=r.width/2;
+    let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);
+    const d=Math.hypot(dx,dy),max=R*0.62;
+    if(d>max){dx=dx*max/d;dy=dy*max/d;}
+    knob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+    let b=0;
+    if(d>R*0.22){
+      const a=Math.atan2(-dy,dx)*180/Math.PI;          // 0 = prawo, 90 = gora
+      const s=Math.round(((a+360)%360)/45)%8;           // 8 sektorow po 45 stopni
+      b=[RIGHT,UP|RIGHT,UP,UP|LEFT,LEFT,DOWN|LEFT,DOWN,DOWN|RIGHT][s];
+    }
+    if(b!==old&&b)buzz();
+    old=b;set(b);
+  };
+  base.addEventListener('pointerdown',e=>{id=e.pointerId;base.setPointerCapture(id);move(e);e.preventDefault();});
+  base.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e);});
+  ['pointerup','pointercancel'].forEach(n=>base.addEventListener(n,e=>{if(e.pointerId===id)off();}));
+  return off;
 }
-function releaseStick(){stickId=null;knob.style.transform='';dirBits=0;send();}
-base.addEventListener('pointerdown',e=>{stickId=e.pointerId;base.setPointerCapture(e.pointerId);moveStick(e);e.preventDefault();});
-base.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e);});
-base.addEventListener('pointerup',e=>{if(e.pointerId===stickId)releaseStick();});
-base.addEventListener('pointercancel',e=>{if(e.pointerId===stickId)releaseStick();});
+// Krzyzak 3x3: rogi = na skos, palec mozna przesuwac bez odrywania, dwa palce sie sumuja
+function cross(el,set){
+  const arrows=[...el.querySelectorAll('i')],fingers=new Map();
+  let old=0;
+  const upd=()=>{
+    let b=0;fingers.forEach(v=>b|=v);
+    if(b&~old)buzz();
+    old=b;arrows.forEach((a,i)=>a.classList.toggle('on',!!(b&[UP,LEFT,RIGHT,DOWN][i])));set(b);
+  };
+  const move=e=>{
+    const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    fingers.set(e.pointerId,(x<1/3?LEFT:x>2/3?RIGHT:0)|(y<1/3?UP:y>2/3?DOWN:0));upd();
+  };
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);move(e);e.preventDefault();});
+  el.addEventListener('pointermove',e=>{if(fingers.has(e.pointerId))move(e);});
+  ['pointerup','pointercancel'].forEach(n=>el.addEventListener(n,e=>{fingers.delete(e.pointerId);upd();}));
+  return()=>{fingers.clear();upd();};
+}
+const joySet=b=>{dirBits=b;send();},padSet=b=>{padDir=b;send();};		// bity kierunkow sa takie same jak IN_*
+const dirsOff=[stick($('base'),joySet),cross($('jDp'),joySet),stick($('pBase'),padSet),cross($('pad'),padSet)];
 
 // ---- fire ----
 const fire=$('fire');
@@ -545,10 +681,10 @@ $('gFile').onchange=async()=>{
 
 // ---- puszczenie wszystkiego (zmiana widoku, wyjscie z karty) ----
 function releaseAll(){
-  keyBits=0;padKeys=0;spaceBit=0;kbDown.clear();kbLatch.clear();kbLock=false;kbPaint();jSpace.classList.remove('on');setNav(false);releaseStick();setFire(false);
+  keyBits=0;padKeys=0;spaceBit=0;kbDown.clear();kbLatch.clear();kbLock=false;kbPaint();jSpace.classList.remove('on');setNav(false);dirsOff.forEach(f=>f());setFire(false);
   mask=0;document.querySelectorAll('button[data-b].on').forEach(b=>b.classList.remove('on'));send();
 }
-document.addEventListener('contextmenu',e=>{if(view!=='wifi'&&view!=='games')e.preventDefault();});
+document.addEventListener('contextmenu',e=>{if(view!=='wifi'&&view!=='games'&&view!=='set')e.preventDefault();});
 addEventListener('blur',releaseAll);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll();});
 

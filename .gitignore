@@ -1,11 +1,12 @@
 .pio/
 .vscode/
 logs/
-data/wifi.cfg
 CLAUDE.md
-data/games
-data/roms
 frodoPc/
-data/roms
-!data/games/README.txt
-!data/roms/README.txt
+
+# data/: gry, ROM-y i dane WiFi zostaja tylko lokalnie, w dowolnym katalogu (MAIN_DIR)
+/data/**/games/*
+/data/**/roms/*
+!/data/**/games/README.txt
+!/data/**/roms/README.txt
+/data/**/wifi.cfg

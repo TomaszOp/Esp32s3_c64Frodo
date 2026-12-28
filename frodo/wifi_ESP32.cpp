@@ -3,7 +3,7 @@
  *
  *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
  *
- *  Siec: WIFI_SSID / data/wifi.cfg (Twoja siec), a gdy brak albo sie nie uda
+ *  Siec: WIFI_SSID / wifi.cfg w MAIN_DIR (Twoja siec), a gdy brak albo sie nie uda
  *  - wlasna siec ESP32 (AP) WIFI_AP_SSID, adres http://192.168.4.1
  *  W obu przypadkach tez http://c64.local (mDNS, WIFI_HOSTNAME).
  *
@@ -14,6 +14,8 @@
  *    POST /api/upload?path=     nowy plik (cialo = plik)
  *    POST /api/run?path=        uruchom gre
  *    POST /api/delete?path=     usun plik albo pusty folder
+ *    POST /api/ctl?c=&swap=&analog=   ustawienia strony JOY 1 / JOY 2 / PAD (web.cfg)
+ *    POST /api/shot?force=      print screen gry; 409 "basic" = gra nie dziala
  *    GET/POST /api/wifi         ustawienia WiFi (wifi.cfg), POST /api/restart
  *
  *  Przyciski ze strony ida przez ESP32_InputSetVirtual(), wiec dzialaja
@@ -46,6 +48,8 @@
 #include "log_ESP32.h"
 #include "esp32_platform.h"
 #include "lang_ESP32.h"
+#include "shot_ESP32.h"
+#include "version_ESP32.h"
 
 
 // WiFi state for Info / web page, text in the current language (lang_ESP32.h)
@@ -146,7 +150,87 @@ static esp_err_t send_text(httpd_req_t * req, const char * status, const char * 
  *  Handlers
  */
 
-// Page in the language set in NAV: %LANG% -> "pl", "en", ..., %LANGJSON% -> WWW(...) texts from lang_xx.h
+/*
+ *  Settings of the pages JOY 1, JOY 2 and PAD (web.cfg), the same for every phone.
+ *  Used only by the server task. Line: "joy1 = <swap> <analog>"
+ */
+
+struct CtlCfg {
+	const char * name;
+	int swap;			// 1 = left and right side swapped
+	int analog;			// 1 = stick, 0 = d-pad
+};
+static CtlCfg ctl_cfg[] = { { "joy1", 0, 1 }, { "joy2", 0, 1 }, { "pad", 0, 0 } };
+
+static void read_ctl_cfg()
+{
+	FILE * f = fopen(WEB_CONFIG_FILE, "r");
+	if (f == nullptr) return;
+	char line[64], name[8];
+	int swap, analog;
+	while (fgets(line, sizeof(line), f)) {
+		if (sscanf(line, "%7s = %d %d", name, &swap, &analog) != 3) continue;
+		for (auto & c : ctl_cfg) {
+			if (strcmp(c.name, name) == 0) { c.swap = swap != 0; c.analog = analog != 0; }
+		}
+	}
+	fclose(f);
+}
+
+static bool write_ctl_cfg()
+{
+	FILE * f = fopen(WEB_CONFIG_FILE, "w");
+	if (f == nullptr) return false;
+	bool ok = fprintf(f, "# strona WWW: kontroler = zamiana_stron galka\n") > 0;
+	for (auto & c : ctl_cfg) {
+		ok = fprintf(f, "%s = %d %d\n", c.name, c.swap, c.analog) > 0 && ok;
+	}
+	return fclose(f) == 0 && ok;
+}
+
+static std::string ctl_json()
+{
+	std::string j = "{";
+	for (auto & c : ctl_cfg) {
+		if (j.size() > 1) j += ",";
+		j += std::string("\"") + c.name + "\":{\"swap\":" + std::to_string(c.swap) + ",\"analog\":" + std::to_string(c.analog) + "}";
+	}
+	return j + "}";
+}
+
+static esp_err_t h_ctl(httpd_req_t * req)
+{
+	const std::string name = query_param(req, "c");
+	for (auto & c : ctl_cfg) {
+		if (name != c.name) continue;
+		const CtlCfg old = c;
+		c.swap = query_param(req, "swap") == "1";
+		c.analog = query_param(req, "analog") == "1";
+		if (! write_ctl_cfg()) {
+			c = old;
+			return send_text(req, "500 Internal Server Error", T(L_W_SET_ERR));
+		}
+		LOGF_WIFI("ustawienia %s: zamiana stron %d, galka %d\n", c.name, c.swap, c.analog);
+		return send_text(req, "200 OK", "OK");
+	}
+	return send_text(req, "400 Bad Request", T(L_W_BAD_NAME));
+}
+
+// Picture of the running game: saved as SHOTS_DIR/<game>.png
+static esp_err_t h_shot(httpd_req_t * req)
+{
+	switch (ESP32_ShotRequest(query_param(req, "force") == "1")) {
+		case SHOT_OK:       break;
+		case SHOT_NO_GAME:  return send_text(req, "404 Not Found", T(L_W_SHOT_NOGAME));
+		case SHOT_BASIC:    return send_text(req, "409 Conflict", "basic");
+		case SHOT_NAV_OPEN: return send_text(req, "503 Service Unavailable", T(L_W_SHOT_NAV));
+		default:            return send_text(req, "500 Internal Server Error", T(L_SHOT_ERR));
+	}
+	return send_text(req, "200 OK", "OK");
+}
+
+// Page in the language set in NAV: %LANG% -> "pl", "en", ..., %LANGJSON% -> WWW(...) texts from lang_xx.h,
+// %CTLJSON% -> settings of the control pages
 static esp_err_t h_root(httpd_req_t * req)
 {
 	httpd_resp_set_type(req, "text/html; charset=utf-8");
@@ -154,7 +238,7 @@ static esp_err_t h_root(httpd_req_t * req)
 	const std::string & p = page_html;
 	size_t pos = 0;
 	while (true) {
-		size_t q = p.find("%LANG", pos);
+		size_t q = std::min(p.find("%LANG", pos), p.find("%CTLJSON%", pos));		// npos = the largest value
 		if (q == std::string::npos) {
 			httpd_resp_send_chunk(req, p.data() + pos, p.size() - pos);
 			break;
@@ -167,6 +251,10 @@ static esp_err_t h_root(httpd_req_t * req)
 		} else if (p.compare(q, 6, "%LANG%") == 0) {
 			httpd_resp_send_chunk(req, ESP32_LangCode(), HTTPD_RESP_USE_STRLEN);
 			q += 6;
+		} else if (p.compare(q, 9, "%CTLJSON%") == 0) {
+			const std::string j = ctl_json();
+			httpd_resp_send_chunk(req, j.data(), j.size());
+			q += 9;
 		} else {
 			httpd_resp_send_chunk(req, p.data() + q, 1);
 			q += 1;
@@ -463,6 +551,8 @@ static void start_server()
 		{ .uri = "/api/upload",  .method = HTTP_POST, .handler = h_upload,    .user_ctx = nullptr },
 		{ .uri = "/api/run",     .method = HTTP_POST, .handler = h_run,       .user_ctx = nullptr },
 		{ .uri = "/api/delete",  .method = HTTP_POST, .handler = h_delete,    .user_ctx = nullptr },
+		{ .uri = "/api/ctl",     .method = HTTP_POST, .handler = h_ctl,       .user_ctx = nullptr },
+		{ .uri = "/api/shot",    .method = HTTP_POST, .handler = h_shot,      .user_ctx = nullptr },
 		{ .uri = "/api/wifi",    .method = HTTP_GET,  .handler = h_wifi_get,  .user_ctx = nullptr },
 		{ .uri = "/api/wifi",    .method = HTTP_POST, .handler = h_wifi_post, .user_ctx = nullptr },
 		{ .uri = "/api/restart", .method = HTTP_POST, .handler = h_restart,   .user_ctx = nullptr },
@@ -495,6 +585,9 @@ void ESP32_WiFiInit()
 	replace_all(page_html, "%BKEY%", BTN_B_KEY);
 	replace_all(page_html, "%SKEY%", BTN_SELECT_KEY);
 	replace_all(page_html, "%TKEY%", BTN_START_KEY);
+	replace_all(page_html, "%VERSION%", APP_VERSION);
+	replace_all(page_html, "%PADON%", WEB_PAD_ENABLED ? "1" : "0");
+	read_ctl_cfg();
 
 	WiFi.persistent(false);
 	WiFi.setHostname(WIFI_HOSTNAME);

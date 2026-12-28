@@ -87,7 +87,7 @@ void ESP32_FrameDone(int) { tick(); }
 int main(int argc, char ** argv) {
 	std::stringstream ss(argv[1]); std::string t; while (std::getline(ss, t, ';')) script.push_back(t);
 	setup_paths: {
-		ROMPaths p; std::string d = "/littlefs/roms";
+		ROMPaths p; std::string d = ROM_DIR;
 		p.BasicROMPath = d + "/basic.bin"; p.KernalROMPath = d + "/kernal.bin"; p.CharROMPath = d + "/char.bin"; p.DriveROMPath = d + "/1541.bin";
 		ThePrefs.ROMSetDefs["ESP32"] = p; ThePrefs.ROMSet = "ESP32";
 	}

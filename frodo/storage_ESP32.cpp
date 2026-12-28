@@ -6,10 +6,10 @@
  *  STORAGE_SOURCE w board_config.h:
  *    STORAGE_FLASH - LittleFS z partycji flash (obraz z katalogu data/, pio run -t uploadfs)
  *    STORAGE_SD    - karta SD przez SD_MMC (1 albo 4 bity) albo SPI (SD_BUS i piny w board_config.h);
- *                    na karcie te same katalogi co w data/: roms/, games/, saves/ i pliki .cfg.
+ *                    na karcie te same katalogi co w data/ (MAIN_DIR: roms/, games/, saves/ i pliki .cfg).
  *                    Gdy karty nie ma albo nie da sie jej zamontowac, uzywany jest
  *                    LittleFS (ten sam punkt montowania, wiec sciezki sie nie zmieniaja).
- *  Reszta programu uzywa zwyklych sciezek FS_MOUNT_POINT "/..." (fopen, opendir).
+ *  Reszta programu uzywa zwyklych sciezek MAIN_PATH "/..." (fopen, opendir).
  */
 
 #include "board_config.h"
@@ -29,6 +29,12 @@
 #endif
 
 #include <cstdio>
+#include <string>
+
+#include <sys/stat.h>
+
+static_assert(sizeof(MAIN_DIR) == 1 || (MAIN_DIR[0] == '/' && MAIN_DIR[sizeof(MAIN_DIR) - 2] != '/'),
+              "MAIN_DIR w board_config.h: \"\" albo \"/nazwa\" (bez / na koncu)");
 
 static bool on_sd = false;
 static bool mounted = false;
@@ -87,16 +93,34 @@ static bool mount_sd()
 }
 #endif
 
+// The program folder must exist before settings, games and save states are written into it
+static void make_main_dir()
+{
+	const std::string path = MAIN_PATH;
+	struct stat st;
+	if (path == FS_MOUNT_POINT || stat(path.c_str(), &st) == 0) return;
+	for (size_t p = path.find('/', 1); p != std::string::npos; p = path.find('/', p + 1)) {
+		if (p >= sizeof(FS_MOUNT_POINT)) mkdir(path.substr(0, p).c_str(), 0777);
+	}
+	if (mkdir(path.c_str(), 0777) == 0) {
+		LOGF_FS("utworzony katalog programu %s\n", path.c_str());
+	} else {
+		LOGE("fs", "BLAD: nie moge utworzyc katalogu %s\n", path.c_str());
+	}
+}
+
 bool ESP32_StorageBegin()
 {
 #if STORAGE_SOURCE == STORAGE_SD
 	if (mount_sd()) {
 		on_sd = true;
 		mounted = true;
+		make_main_dir();
 		return true;
 	}
 #endif
 	mounted = mount_flash();
+	if (mounted) make_main_dir();
 	return mounted;
 }
 

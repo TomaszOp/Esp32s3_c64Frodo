@@ -1,0 +1,6 @@
+# WiFi dla C64 Frodo (ESP32-S3): skopiuj ten plik jako wifi.cfg i wpisz swoje dane.
+# EN: copy this file as wifi.cfg and enter your data.
+# Puste ssid = ESP32 tworzy wlasna siec C64-Frodo, strona http://192.168.4.1
+# EN: empty ssid = the ESP32 creates its own network C64-Frodo, page http://192.168.4.1
+ssid =
+password =

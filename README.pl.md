@@ -2,9 +2,9 @@
 
 [English](README.md) | **Polski**
 
-> Jak działa kod i lista zmian względem oryginalnego Frodo: [SOURCE.pl.md](SOURCE.pl.md)
+> Jak działa kod i lista zmian względem oryginalnego Frodo: [SOURCE.pl.md](SOURCE.pl.md). Lista wersji: [CHANGELOG.PL.md](CHANGELOG.PL.md)
 >
-> Katalogi: `frodo/` = kod emulatora dla ESP32 (kompilowany), `data/` = ROM-y, gry i `wifi.cfg` dla LittleFS.
+> Katalogi: `frodo/` = kod emulatora dla ESP32 (kompilowany), `data/64Emu/` = ROM-y, gry i `wifi.cfg` dla LittleFS albo karty SD.
 
 ## Opis ogólny
 
@@ -15,11 +15,12 @@ Bazuje na **Frodo 4.5** Christiana Bauera ([cebix/frodo4](https://github.com/ceb
 Co daje:
 
 * obraz C64 na LCD SPI (domyślnie ILI9341 320x240, każdy panel obsługiwany przez LovyanGFX), dźwięk SID przez I2S (zewnętrzny DAC),
-* fizyczne przyciski (joystick + klawisze C64), **menu NAV** na LCD: gry, zapisy stanu, ustawienia,
+* fizyczne przyciski (joystick + klawisze C64), **menu NAVIGATION** na LCD: gry, zapisy stanu, ustawienia,
 * **stronę WWW przez WiFi** (telefon albo PC): dwa joysticki, pad, pełna klawiatura C64, menedżer gier z wgrywaniem plików, ustawienia WiFi,
 * **klawiaturę C64 na ekranie LCD**,
+* **okładki gier**: obraz uruchomionej gry zapisany jako PNG,
 * gry i ROM-y we flash (LittleFS) **albo** na karcie SD (SD_MMC albo SPI),
-* interfejs **po polsku, angielsku, hiszpańsku, francusku, niemiecku i czesku** (NAV i strona WWW).
+* interfejs **po polsku, angielsku, hiszpańsku, francusku, niemiecku i czesku** (NAVIGATION i strona WWW).
 
 ## Obsługiwane pliki
 
@@ -32,35 +33,35 @@ Co daje:
 | **.tap** | surowy zapis taśmy (C64-TAPE-RAW) | wkłada do magnetofonu; *Uruchom* = `LOAD` + PLAY (wolno, jak prawdziwa taśma) |
 | **.prg** | plik programu | wczytany prosto do pamięci, potem `RUN` |
 | **.crt** | cartridge | wkłada i resetuje C64. Obsługiwane typy: 0 zwykły 8K/16K, 4 Simons' BASIC, 5 Ocean, 7 Fun Play, 8 Super Games, 15 C64GS/System 3, 17 Dinamic, 18 Zaxxon, 19 Magic Desk, 21 Comal 80. **Nieobsługiwane:** EasyFlash, Action Replay, Final Cartridge i inne |
-| **.fss** | zapis stanu Frodo | tworzy go NAV *Zapisz stan* (4 sloty na grę, katalog `saves/`) |
+| **.fss** | zapis stanu Frodo | tworzy go NAVIGATION *Zapisz stan* (4 sloty na plik gry, katalog `saves/`) |
 
 ROM-y (wymagane, trzeba je dodać samemu): `basic*` 8192 B, `kernal*` 8192 B, `char*` 4096 B, opcjonalnie `*1541*` 16384 B
-(rozpoznawane po początku nazwy i rozmiarze, wielkość liter bez znaczenia). Bez ROM-u 1541 dyskietki działają przez szybką
+(plik jest rozpoznawany po słowie w nazwie i dokładnym rozmiarze, wielkość liter bez znaczenia). Bez ROM-u 1541 dyskietki działają przez szybką
 emulację IEC; ROM 1541 jest potrzebny tylko dla .g64 i dokładnej emulacji 1541.
 
 ## Opis funkcjonalny
 
 ### Przyciski
 
-| Przycisk (GPIO) | W grze | W NAV |
+| Przycisk (GPIO) | W grze | W NAVIGATION |
 |---|---|---|
 | GÓRA / DÓŁ / LEWO / PRAWO (1 / 2 / 39 / 40) | joystick | wybór / zmiana wartości, strona |
 | A (16) | FIRE | OK |
 | B (18) | klawisz C64 `BTN_B_KEY` (SPACE) | wstecz |
 | SELECT (41) | klawisz C64 `BTN_SELECT_KEY` (F1) | usuń zapis stanu |
 | START (7; `BOARD_SECOND`: 8) | klawisz C64 `BTN_START_KEY` (RETURN) | OK |
-| MENU (15) | otwiera NAV | powrót do gry |
+| MENU (15) | otwiera NAVIGATION | powrót do gry |
 | MUTE (0, przycisk BOOT) | dźwięk wł./wył. | dźwięk wł./wył. |
 | KBD (17) | pokaż / ukryj klawiaturę na LCD | – |
 
 Przycisk zwiera pin do GND (wewnętrzny pull-up). `-1` = brak przycisku. Krzyżak może też być na 2 wejściach ADC jak w
-Odroid-GO (`DPAD_MODE DPAD_ANALOG`). Joystick jest w porcie 2 (port 1 do wybrania w NAV).
+Odroid-GO (`DPAD_MODE DPAD_ANALOG`). Joystick jest w porcie 2 (port 1 do wybrania w NAVIGATION).
 
-### Menu NAV
+### Menu NAVIGATION
 
 MENU zatrzymuje emulację i otwiera menu na przyciemnionym obrazie gry.
 
-![Menu główne NAV](docs/img/nav_main_pl.png)
+![Menu główne NAVIGATION](docs/img/nav_main_pl.png)
 
 | Opcja | Co robi |
 |---|---|
@@ -68,11 +69,12 @@ MENU zatrzymuje emulację i otwiera menu na przyciemnionym obrazie gry.
 | **Katalog dyskietki** | lista plików na włożonej dyskietce; wybrany startuje przez `LOAD"nazwa",8,1` + `RUN` |
 | **Uruchom ponownie (autostart)** | reset i ponowny start włożonego nośnika |
 | **Wysuń / zmień nośnik** | wysuń dyskietkę (stacja 8), wysuń taśmę, wyjmij cartridge (reset), wysuń wszystko i reset, zapisz stan uruchomienia, nowa pusta dyskietka, magnetofon (opis niżej) |
-| **Zapisz stan** / **Wczytaj stan** | 4 sloty na grę (`saves/<gra>_<n>.fss`, ok. 70 KB); SELECT usuwa slot |
+| **Zapisz stan** / **Wczytaj stan** | 4 sloty na plik gry (`saves/<plik gry>_<n>.fss`, np. `Great_Giana.d64_1.fss`, ok. 70 KB); SELECT usuwa slot. Aby wczytać stan po włączeniu zasilania, najpierw uruchom ten sam plik |
+| **Zrób print screen** | zapisuje obraz gry jako `screenshots/<plik gry>.png` (patrz *Okładki gier*); aktywne po uruchomieniu gry |
 | **Reset (BASIC)** | reset C64 do BASIC-a |
 | **Ustawienia** | opis niżej |
-| **Info** | wersja, wolna SRAM/PSRAM, znalezione ROM-y, włożone nośniki, adres WiFi, przyciski |
-| **Powrót do gry** | zamyka NAV (MENU robi to samo) |
+| **Info** | wersja programu (`version_ESP32.h`), wersja Frodo, wolna SRAM/PSRAM, znalezione ROM-y, włożone nośniki, adres WiFi, przyciski |
+| **Powrót do gry** | zamyka NAVIGATION (MENU robi to samo) |
 
 <img src="docs/img/nav_games_pl.png" width="49%"> <img src="docs/img/nav_action_pl.png" width="49%">
 
@@ -97,7 +99,7 @@ Używaj po *Tylko włóż taśmę* i `LOAD`, gdy C64 pisze `PRESS PLAY ON TAPE`.
 
 **Ustawienia** (LEWO/PRAWO albo A zmienia wartość):
 
-![Ustawienia NAV](docs/img/nav_settings_pl.png)
+![Ustawienia NAVIGATION](docs/img/nav_settings_pl.png)
 
 | Ustawienie | Wartości |
 |---|---|
@@ -110,17 +112,26 @@ Używaj po *Tylko włóż taśmę* i `LOAD`, gdy C64 pisze `PRESS PLAY ON TAPE`.
 | Jasność LCD | 1..10 |
 | Prędkość | 100% / turbo (bez limitu klatek) |
 | Szybki reset | tak / nie (pomija test RAM po resecie) |
-| Język / Language | Polski / English / Español / Français / Deutsch / Čeština (NAV i strona WWW; otwartą stronę trzeba odświeżyć) |
-| Zapisz ustawienia teraz | zapisuje `frodo.cfg` i `esp32.cfg` (zapis jest też przy zamknięciu NAV) |
+| Język / Language | Polski / English / Español / Français / Deutsch / Čeština (NAVIGATION i strona WWW; otwartą stronę trzeba odświeżyć) |
+| Zapisz ustawienia teraz | zapisuje `frodo.cfg` i `esp32.cfg` (zapis jest też przy zamknięciu NAVIGATION) |
 
 Włożenie ani wysunięcie nośnika (dyskietka, taśma, cartridge) nie jest zapisywane. **Wysuń / zmień nośnik → Zapisz stan
 uruchomienia** zapisuje włożone teraz nośniki do `frodo.cfg`; po włączeniu zasilania są wkładane ponownie (cartridge od razu
 startuje). Zapis ustawień zostawia nośniki zapisane ostatnio. Żeby startować bez nośników: wysuń wszystko i wybierz Zapisz
 stan uruchomienia. Plik `.prg` nigdy nie jest przywracany (jest wczytywany do RAM, to nie nośnik).
 
+### Okładki gier (print screen)
+
+*NAVIGATION → Zrób print screen* albo ikona 📷 na górze stron JOY 1, JOY 2 i PAD zapisuje obraz gry bez menu i bez klawiatury
+LCD: `games/Great_Giana.d64` → `screenshots/Great_Giana.d64.png` (PNG 320x240, 16 kolorów, kilka KB, podfoldery takie same
+jak w `games/`). Jeden obrazek na grę, nowy zastępuje stary. Strona WWW pokazuje tylko napis „Zapisano”.
+
+Nazwa to plik uruchomiony ostatnio z NAVIGATION albo ze strony WWW. Program wczytany ręcznie przez `LOAD` nie jest rozpoznawany, a dyskietka
+z kilkoma grami ma jedną okładkę. Gdy gra się skończyła i C64 czeka w BASIC-u, program pyta przed zapisem.
+
 ### Klawiatura na ekranie (LCD)
 
-Otwiera ją przycisk KBD albo strona WWW (*⌨ KLAWIATURA* na stronach PAD / JOY). Działa tylko w trakcie gry (nie w NAV).
+Otwiera ją przycisk KBD albo strona WWW (*⌨ KLAWIATURA* na stronach PAD / JOY). Działa tylko w trakcie gry (nie w NAVIGATION).
 
 ![Klawiatura LCD](docs/img/lcd_keyboard_pl.png)
 
@@ -132,19 +143,26 @@ Otwiera ją przycisk KBD albo strona WWW (*⌨ KLAWIATURA* na stronach PAD / JOY
 ### Strona WWW (WiFi)
 
 Otwórz `http://<adres urządzenia>` albo `http://c64.local`. Najwygodniej z telefonem trzymanym poziomo. Wszystkie przyciski
-idą przez WebSocket i działają dokładnie jak fizyczne przyciski (także w NAV). Po zerwaniu połączenia wszystkie są puszczane.
+idą przez WebSocket i działają dokładnie jak fizyczne przyciski (także w NAVIGATION). Po zerwaniu połączenia wszystko jest puszczane (joystick najpóźniej po 1,5 s).
 
 ![Menu strony WWW](docs/img/www_menu_pl.png)
 
 | Strona | Co robi |
 |---|---|
-| **JOY 1 / JOY 2** | dotykowy joystick (8 kierunków) i FIRE dla portu 1 / 2, do tego **SPACJA** (w NAV działa jak B = wstecz), **NAVIGATION** (otwiera menu) i **⌨ KLAWIATURA** (klawiatura na LCD wł./wył.). Na PC: strzałki, Spacja/Ctrl = FIRE |
+| **JOY 1 / JOY 2** | dotykowy joystick (8 kierunków) i FIRE dla portu 1 / 2, do tego **SPACJA** (w NAVIGATION działa jak B = wstecz), **NAVIGATION** (otwiera menu) i **⌨ KLAWIATURA** (klawiatura na LCD wł./wył.). Na PC: strzałki, Spacja/Ctrl = FIRE |
 | **PAD** | przyciski urządzenia: krzyżak, A, B, SELECT, START, NAVIGATION (= MENU), MUTE, ⌨ KLAWIATURA. Na PC: strzałki, Ctrl/Spacja = A, X = B, Tab = SELECT, Enter = START, Esc = MENU, M = MUTE |
 | **KLAWIATURA** | pełna klawiatura C64 (SHIFT, C=, CTRL zatrzaskiwane, RESTORE, klawisze F, *⌨ LCD* włącza klawiaturę na LCD) |
 | **GRY** | lista `games/` z folderami, ▶ uruchom, usuń, wgrywanie plików z przeglądarki, wolne miejsce i nośnik (SD / flash) |
 | **⚙ WIFI** | tryb (własna sieć albo router domowy), nazwa sieci, hasło, zapisz, restart |
 
-Na górze stron JOY 1, JOY 2 i PAD są skróty JOY1 / JOY2 / PAD / KLAWIATURA, przycisk *zamień strony* i *pełny ekran*.
+Na górze stron JOY 1, JOY 2 i PAD są skróty JOY1 / JOY2 / PAD / KLAWIATURA, ikona ustawień ⚙ i ikona pełnego ekranu (inna, gdy pełny ekran jest włączony).
+
+* **ANALOG / KRZYŻAK** przełącza gałkę i krzyżak (przycisk pokazuje, na co zmieni). Oba dają 8 kierunków;
+  na krzyżaku rogi to skosy, a palec można przesuwać bez odrywania.
+* **⚙ ustawienia** otwiera ustawienia kontrolera, który jest na ekranie: kierunki (gałka albo krzyżak) i zamiana stron. Działają od razu;
+  **Zapamiętaj** zapisuje je na urządzeniu w `web.cfg`, osobno dla JOY 1, JOY 2 i PAD, wspólnie dla wszystkich telefonów.
+* `WEB_PAD_ENABLED 0` w `board_config.h` ukrywa stronę PAD. Wtedy ze strony WWW nie da się usunąć zapisu stanu (potrzebny jest SELECT).
+* Strona główna pokazuje wersję programu.
 
 <img src="docs/img/www_joy2_pl.png" width="49%"> <img src="docs/img/www_pad_pl.png" width="49%">
 <img src="docs/img/www_kbd_pl.png" width="49%"> <img src="docs/img/www_games_pl.png" width="49%">
@@ -152,17 +170,17 @@ Na górze stron JOY 1, JOY 2 i PAD są skróty JOY1 / JOY2 / PAD / KLAWIATURA, p
 
 ### WiFi
 
-* `wifi.cfg` (w `data/` albo na karcie SD) lub `board_config.h`: `ssid`, `password` (router domowy), `ap_ssid`, `ap_password` (własna sieć).
+* `wifi.cfg` (w `data/64Emu/` albo w `64Emu/` na karcie SD) lub `board_config.h`: `ssid`, `password` (router domowy), `ap_ssid`, `ap_password` (własna sieć).
 * Gdy router jest ustawiony, urządzenie próbuje 15 s, potem tworzy własną sieć **C64-Frodo** (`http://192.168.4.1`).
 * Puste `ap_password` / `WIFI_AP_PASSWORD ""` = sieć otwarta; inaczej 8–63 znaki. Tylko sieci 2.4 GHz.
-* Adres jest w logu (`[wifi]`) i w NAV → Info. `WIFI_ENABLED 0` wyłącza WiFi.
+* Adres jest w logu (`[wifi]`) i w NAVIGATION → Info. `WIFI_ENABLED 0` wyłącza WiFi.
 
 ### Konsola (port szeregowy)
 
 `pio device monitor` (115200). Tekst wpisany w monitorze trafia do bufora klawiatury C64 (litery, cyfry, Enter; działa
-w BASIC-u i programach czytających klawisze przez KERNAL), gdy `SERIAL_KEYBOARD 1`.
+w BASIC-u i programach czytających klawisze przez KERNAL), gdy `SERIAL_KEYBOARD` ma wartość 1 (domyślnie wyłączone).
 Każda grupa logów ma swój przełącznik w `board_config.h` (`LOG_SYS`, `LOG_FS`, `LOG_ROM`, `LOG_NAV`, `LOG_WIFI`, `LOG_STAT`,
-`LOG_SCREEN` …); zakomentowany przełącznik usuwa kod tych logów z programu. `[stat]` co `LOG_INTERVAL_MS` pokazuje klatki/s,
+`LOG_SCREEN` …); zakomentowany przełącznik usuwa kod tych logów z programu (teraz wyłączone: `LOG_KBD`, `LOG_NAV`, `LOG_1541`, `LOG_SCREEN`). `[stat]` co `LOG_INTERVAL_MS` pokazuje klatki/s,
 prędkość C64 w %, klatki LCD/s i wolną SRAM; `[ekran]` (`LOG_SCREEN`) wypisuje tekst z ekranu C64, gdy się zmieni. Logi zapisują się też do `logs/device-monitor-*.log`.
 
 ## Sprzęt
@@ -181,7 +199,7 @@ prędkość C64 w %, klatki LCD/s i wolną SRAM; `[ekran]` (`LOG_SCREEN`) wypisu
 | karta SD (SPI) SCLK / MOSI / MISO / CS, `BOARD_SECOND` | 7 / 38 / 13 / 3 |
 
 Płytkę wybiera `BOARD_TYPE` w `frodo/board_config.h` (teraz `BOARD_SECOND`); zmienia piny LCD, karty SD i przycisku START.
-`BOARD_SECOND` nie ma przycisków: wszystkim, także NAV, steruje się ze strony WWW (**PAD**). Przy włączonej karcie SD
+`BOARD_SECOND` nie ma przycisków: wszystkim, także NAVIGATION, steruje się ze strony WWW (**PAD**). Przy włączonej karcie SD
 kompilacja zatrzyma się z błędem, gdy pin karty jest już zajęty przez LCD, dźwięk albo przycisk.
 
 Wszystko ustawia się w `frodo/board_config.h`: panel LCD (`LCD_PANEL`, rozmiar, obrót, inwersja, BGR, zegar SPI),
@@ -192,9 +210,9 @@ piny, klawisze dla B/SELECT/START, WiFi, głośność, język (`UI_LANGUAGE`: `L
 Potrzebny [PlatformIO](https://platformio.org/) (VS Code albo CLI). Pierwsza kompilacja pobiera platformę pioarduino
 55.03.35 (Arduino-ESP32 3.3.5, ESP-IDF 5.5, GCC 14, C++20) i LovyanGFX.
 
-1. **ROM-y:** skopiuj pliki ROM C64 do `data/roms/` (patrz *Obsługiwane pliki*).
-2. **Gry (opcjonalnie):** skopiuj gry do `data/games/` (mogą być podkatalogi). Można je też wgrać później ze strony WWW.
-3. **WiFi (opcjonalnie):** popraw `data/wifi.cfg`:
+1. **ROM-y:** skopiuj pliki ROM C64 do `data/64Emu/roms/` (patrz *Obsługiwane pliki*).
+2. **Gry (opcjonalnie):** skopiuj gry do `data/64Emu/games/` (mogą być podkatalogi). Można je też wgrać później ze strony WWW.
+3. **WiFi (opcjonalnie):** skopiuj `data/64Emu/wifi.cfg.example` jako `data/64Emu/wifi.cfg` (nie trafia do git) i popraw:
    ```
    ssid = MojaSiec
    password = MojeHaslo
@@ -209,8 +227,21 @@ Potrzebny [PlatformIO](https://platformio.org/) (VS Code albo CLI). Pierwsza kom
    ```
    `uploadfs` nadpisuje całą partycję LittleFS, razem z zapisami stanu i ustawieniami.
 
-**Karta SD zamiast flash:** ustaw `STORAGE_SOURCE STORAGE_SD` w `board_config.h`, sformatuj kartę w FAT32 i skopiuj na nią
-zawartość `data/` (`roms/`, `games/`, `wifi.cfg`). `saves/`, `frodo.cfg`, `esp32.cfg` program utworzy sam.
+**Osobny katalog PlatformIO (`core_dir`):** w `platformio.ini` jest linia
+```
+core_dir = ${sysenv.HOME}/.platformio-55.03.35
+```
+dzięki której projekt trzyma platformę i kompilator we własnym katalogu (około 5 GB, pobierane przy pierwszej kompilacji), a nie we wspólnym `~/.platformio`.
+Projekty ESP32 z różnymi wersjami platformy podmieniają sobie kompilator we wspólnym katalogu i kompilacja przerywa się błędem
+`xtensa-esp32s3-elf-g++: not found`. Jeśli ten błąd pokaże inny projekt, dodaj taką linię z innym katalogiem do sekcji `[platformio]` w jego
+`platformio.ini`. Aby wrócić do wspólnego katalogu, usuń tę linię. W Windows, gdzie zwykle nie ma zmiennej `HOME`, użyj `${sysenv.USERPROFILE}`.
+Po zmianie otwórz projekt w VS Code ponownie.
+
+**Katalog programu:** wszystkie pliki programu są w jednym katalogu, takim samym na karcie SD i we flash: `MAIN_DIR "/64Emu"` w `board_config.h`.
+Katalog w `data/` musi mieć tę samą nazwę. `MAIN_DIR ""` = katalog główny. Brakujący katalog program tworzy przy starcie (pusty, bez ROM-ów).
+
+**Karta SD albo flash:** `STORAGE_SOURCE` w `board_config.h` wybiera `STORAGE_SD` (tak jest teraz) albo `STORAGE_FLASH` (wtedy wgraj pliki przez `uploadfs`). Dla karty SD sformatuj kartę w FAT32 i skopiuj na nią
+zawartość `data/`, żeby na karcie był katalog `64Emu/`, a w nim `roms/`, `games/`, `wifi.cfg`. Katalogi i pliki `saves/`, `screenshots/`, `frodo.cfg`, `esp32.cfg`, `web.cfg` program utworzy sam.
 Sposób podłączenia ustawia `SD_BUS`: `SD_BUS_MMC` albo `SD_BUS_SPI` (SCLK, MOSI, MISO, CS). SD_MMC w trybie 1-bitowym (`SD_MMC_1BIT 1`) potrzebuje CLK, CMD, D0; 4-bitowy także D1–D3. Gdy karty nie da się zamontować, program
 używa LittleFS z flash (w logu: `[fs] ...`).
 

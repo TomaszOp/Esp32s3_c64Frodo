@@ -62,7 +62,7 @@ bool IsFrodoSC = false;
 #include "1541_ROM.h"
 #define HAVE_BUILTIN_ROMS 1
 #else
-// ESP32: ROM-y tylko z plikow (data/roms -> LittleFS), patrz esp32_platform.h
+// ESP32: ROM-y tylko z plikow (data/64Emu/roms -> LittleFS), patrz esp32_platform.h
 #define HAVE_BUILTIN_ROMS 0
 // patch_roms() compares with the unpatched ROM: keep a copy of the loaded files
 static uint8_t * orig_basic_rom = nullptr;
@@ -104,6 +104,8 @@ struct Snapshot {
 	GCRDiskState driveGCR;
 
 	TapeSaveState tape;
+
+	CartridgeState cart;
 
 	// TODO: REU state is not saved
 };
@@ -1343,6 +1345,7 @@ void C64::MakeSnapshot(Snapshot * s, bool instruction_boundary)
 	TheGCRDisk->GetState(&(s->driveGCR));
 
 	TheTape->GetState(&(s->tape));
+	TheCart->GetState(&(s->cart));
 
 	memcpy(s->driveRam, RAM1541, DRIVE_RAM_SIZE);
 }
@@ -1363,6 +1366,7 @@ void C64::RestoreSnapshot(const Snapshot * s)
 
 	cycle_counter = s->cycleCounter;
 
+	TheCart->SetState(&(s->cart));	// Before the CPU, which sets up its memory map from /EXROM and /GAME
 	TheCPU->SetState(&(s->cpu));
 	TheVIC->SetState(&(s->vic));
 	TheSID->SetState(&(s->sid));

@@ -16,6 +16,7 @@
 #include "Prefs.h"
 #include "log_ESP32.h"
 #include "esp32_platform.h"
+#include "shot_ESP32.h"
 
 #include <esp_heap_caps.h>
 #include <esp_memory_utils.h>
@@ -193,6 +194,7 @@ void Display::SetSpeedometer(int speed)
 void Display::Update()
 {
 	current_palette = palette;
+	ESP32_ShotPoll(vic_pixels);		// finished frame, before the buffers are swapped
 	if (lcd_pixels == nullptr) {
 		ESP32_DisplayFrame(vic_pixels, palette);	// single buffer: LCD reads while VIC draws
 		return;

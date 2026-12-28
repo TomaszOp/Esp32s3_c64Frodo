@@ -55,6 +55,7 @@
 	X(L_M_EJECT,         32) \
 	X(L_M_SAVE,          25) \
 	X(L_M_LOAD,          25) \
+	X(L_M_SHOT,          25) \
 	X(L_M_RESET,         32) \
 	X(L_M_SETTINGS,      25) \
 	X(L_M_INFO,          25) \
@@ -81,6 +82,11 @@
 	X(L_SLOT_FREE,       14) \
 	X(L_SLOT_DELETED,    20) \
 	X(L_SAVING,          38) \
+	/* ---- print screen (okladka gry) ---- */ \
+	X(L_SHOT_BASIC,      38) \
+	X(L_SHOT_ANYWAY,     37) \
+	X(L_SHOT_CANCEL,     37) \
+	X(L_SHOT_ERR,        38) \
 	/* ---- wysuwanie ---- */ \
 	X(L_EJECT_TITLE,     25) \
 	X(L_EJECT_DISK,      24) \
@@ -116,6 +122,7 @@
 	X(L_SET_SAVE,        36) \
 	/* ---- info ---- */ \
 	X(L_INFO_MEM,        35) \
+	X(L_INFO_VERSION,    20) \
 	X(L_INFO_ON,         20) \
 	X(L_INFO_BUTTONS,    22) \
 	X(L_INFO_SOUND,      24) \
@@ -137,7 +144,10 @@
 	X(L_W_TOO_MUCH,      0) \
 	X(L_W_SSID_LEN,      0) \
 	X(L_W_PASS_LEN,      0) \
-	X(L_W_CFG_ERR,       0)
+	X(L_W_CFG_ERR,       0) \
+	X(L_W_SHOT_NOGAME,   0) \
+	X(L_W_SHOT_NAV,      0) \
+	X(L_W_SET_ERR,       0)
 
 #define LANG_ENUM(id, code) id,
 enum { LANG_LIST(LANG_ENUM) LANG_COUNT };

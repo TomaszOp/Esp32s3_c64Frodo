@@ -14,7 +14,7 @@
  *
  *  Opcje: gry z GAMES_DIR (LittleFS albo karta SD) (.d64 .g64 .x64 .t64 .prg .crt .tap),
  *  katalog dyskietki, zmiana / wysuwanie nosnikow, zapis / odczyt stanu
- *  (4 sloty na gre), reset, ustawienia (frodo.cfg + esp32.cfg), info.
+ *  (4 sloty na gre), print screen gry (shot_ESP32.cpp), reset, ustawienia (frodo.cfg + esp32.cfg), info.
  *  Napisy: lang_xx.h (lista: lang_ESP32.h, jezyk: Ustawienia -> Jezyk, zapis w esp32.cfg).
  *  Teksty sa w UTF-8, litery ze znakami diakrytycznymi: navfont_ESP32.h.
  */
@@ -27,6 +27,8 @@
 #include "Prefs.h"
 #include "1541d64.h"
 #include "Version.h"
+#include "version_ESP32.h"
+#include "shot_ESP32.h"
 #include "log_ESP32.h"
 #include "esp32_platform.h"
 #include "MenuFont.h"
@@ -70,6 +72,7 @@ struct StartupMedia {
 	std::string cartridge;
 };
 static StartupMedia startup_media;
+static void startup_game();
 
 static void startup_media_from_prefs()
 {
@@ -158,6 +161,7 @@ void ESP32_NavLoadSettings()
 	         startup_media.drive[0].empty() ? "-" : startup_media.drive[0].c_str(),
 	         startup_media.tape.empty() ? "-" : startup_media.tape.c_str(),
 	         startup_media.cartridge.empty() ? "-" : startup_media.cartridge.c_str());
+	startup_game();
 }
 
 
@@ -539,13 +543,42 @@ static std::string game_id()
 	                ! ThePrefs.DrivePath[0].empty() ? ThePrefs.DrivePath[0] :
 	                ThePrefs.TapePath;
 	std::string n = base_name(p);
-	auto dot = n.rfind('.');
-	if (dot != std::string::npos && dot > 0) n = n.substr(0, dot);
 	for (auto & c : n) {
-		if (! isalnum((unsigned char) c) && c != '-' && c != '_') c = '_';
+		if (! isalnum((unsigned char) c) && c != '-' && c != '_' && c != '.') c = '_';
 	}
-	if (n.size() > 24) n = n.substr(0, 24);
+	// With the extension (the same game may exist as .d64 and .t64). LittleFS allows 63 characters
+	// in a file name, 6 are used by "_1.fss": cut a longer name before the extension
+	if (n.size() > 57) {
+		const auto dot = n.rfind('.');
+		const std::string ext = dot != std::string::npos && n.size() - dot <= 5 ? n.substr(dot) : "";
+		n = n.substr(0, 57 - ext.size()) + ext;
+	}
 	return n.empty() ? "basic" : n;
+}
+
+// File of the game started last, used for the name of its picture (shot_ESP32.cpp). Kept after
+// a reset and when only a disk is swapped (multi-disk games).
+static std::string running_game;
+
+const std::string & ESP32_NavGamePath()
+{
+	return running_game;
+}
+
+static void set_running_game(const std::string & path)
+{
+	current_game = game_id();
+	running_game = path;
+}
+
+// Started without choosing a file (startup media, Restart, Load state): the inserted medium
+static void guess_running_game()
+{
+	if (! running_game.empty()) return;
+	running_game = ! ThePrefs.CartridgePath.empty() ? ThePrefs.CartridgePath :
+	               ! ThePrefs.LoadProgram.empty() ? ThePrefs.LoadProgram :
+	               ! ThePrefs.DrivePath[0].empty() ? ThePrefs.DrivePath[0] :
+	               ThePrefs.TapePath;
 }
 
 // Insert disk (.d64 .g64 .x64 .t64) into drive 8; run = reset and LOAD"name",8,1 + RUN
@@ -561,7 +594,7 @@ static void use_disk(const std::string & path, bool run, const std::string & loa
 		p->LoadProgram.clear();
 	}
 	apply_prefs(*p);
-	if (run) current_game = game_id();
+	if (run) set_running_game(path);
 	LOGF_NAV("stacja 8: %s (1541 %s)\n", path.c_str(), ThePrefs.Emul1541Proc ? "dokladna" : "szybka");
 	if (run) {
 		ESP32_AutoStartFile = load_name;
@@ -582,7 +615,7 @@ static void use_tape(const std::string & path, bool run)
 		p->Emul1541Proc = emul1541_for("");
 	}
 	apply_prefs(*p);
-	if (run) current_game = game_id();
+	if (run) set_running_game(path);
 	LOGF_NAV("tasma: %s\n", path.c_str());
 	if (run) {
 		TheC64->ResetAndAutoStart();
@@ -596,7 +629,7 @@ static void use_prg(const std::string & path)
 	p->CartridgePath.clear();
 	p->LoadProgram = path;
 	apply_prefs(*p);
-	current_game = game_id();
+	set_running_game(path);
 	LOGF_NAV("program: %s\n", path.c_str());
 	TheC64->ResetAndAutoStart();
 }
@@ -609,12 +642,19 @@ static void use_cartridge(const std::string & path)
 	p->REUType = REU_NONE;
 	p->LoadProgram.clear();
 	apply_prefs(*p);			// inserting a cartridge resets the C64
-	current_game = game_id();
+	set_running_game(path);
 	LOGF_NAV("cartridge: %s\n", path.c_str());
+}
+
+// A cartridge from frodo.cfg starts by itself after power-up
+static void startup_game()
+{
+	running_game = ThePrefs.CartridgePath;
 }
 
 static void restart_game()
 {
+	guess_running_game();
 	if (! ThePrefs.CartridgePath.empty()) {
 		TheC64->Reset(true);
 	} else {
@@ -834,7 +874,7 @@ static int games_screen()
 
 
 /*
- *  Snapshots: SAVES_DIR/<game>_<slot>.fss
+ *  Snapshots: SAVES_DIR/<game file>_<slot>.fss, e.g. Great_Giana.d64_1.fss
  */
 
 static std::string slot_path(int slot)
@@ -847,7 +887,7 @@ static int snapshot_screen(bool save)
 	mkdir(SAVES_DIR, 0777);
 	ListScreen l;
 	l.title = T(save ? L_M_SAVE : L_M_LOAD);
-	l.header = { T(L_GAME) + game_id() };
+	l.header = { media_line(L_GAME, game_id()) };
 	l.help = T(save ? L_SAVE_HELP : L_LOAD_HELP);
 
 	auto refresh = [&]() {
@@ -882,6 +922,7 @@ static int snapshot_screen(bool save)
 			}
 		} else {
 			if (TheC64->LoadSnapshot(path, &ThePrefs, err)) {
+				guess_running_game();
 				LOGF_NAV("stan wczytany: %s\n", path.c_str());
 				return LIST_CLOSE;
 			}
@@ -1033,6 +1074,7 @@ static int eject_screen()
 	if (r == E_ALL) {
 		p->LoadProgram.clear();
 		current_game.clear();
+		running_game.clear();
 	}
 	p->Emul1541Proc = emul1541_for(p->DrivePath[0]);
 	apply_prefs(*p);
@@ -1164,6 +1206,7 @@ static int info_screen()
 	         (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024,
 	         (unsigned) heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024);
 	std::vector<std::string> lines = {
+		std::string(T(L_INFO_VERSION)) + APP_VERSION,
 		std::string(VERSION_STRING) + T(L_INFO_ON),
 		"(C) Christian Bauer, GNU GPL v2",
 		"port TomaszOp",
@@ -1192,10 +1235,34 @@ static int info_screen()
  *  Main menu
  */
 
+// Print screen of the game (cover); message for the status line of the main menu.
+// Returns LIST_CLOSE when MENU was pressed on the question.
+static int shot_screen(std::string & message, uint8_t & message_col)
+{
+	std::string name;
+	ShotResult r = ESP32_ShotTake(false, name);
+	if (r == SHOT_BASIC) {
+		ListScreen l;
+		l.title = T(L_M_SHOT);
+		l.header = { T(L_SHOT_BASIC) };
+		l.items = { {T(L_SHOT_CANCEL)}, {T(L_SHOT_ANYWAY)} };
+		const int k = l.run();
+		if (k != 1) return k == LIST_CLOSE ? LIST_CLOSE : LIST_BACK;
+		r = ESP32_ShotTake(true, name);
+	}
+	const bool ok = (r == SHOT_OK);
+	message_col = ok ? COL_OK : COL_ERR;
+	const std::string l = std::string(T(L_SAVED)) + ": ";
+	message = ok ? l + short_name(name, cols - 2 - text_width(l)) : T(L_SHOT_ERR);
+	return LIST_BACK;
+}
+
 static int main_menu()
 {
-	enum { M_GAMES, M_DIR, M_RESTART, M_EJECT, M_SAVE, M_LOAD, M_RESET, M_SETTINGS, M_INFO, M_BACK };
+	enum { M_GAMES, M_DIR, M_RESTART, M_EJECT, M_SAVE, M_LOAD, M_SHOT, M_RESET, M_SETTINGS, M_INFO, M_BACK };
 	static int sel = 0;
+	std::string message;
+	uint8_t message_col = COL_OK;
 
 	while (true) {
 		const std::string & dp = ThePrefs.DrivePath[0];
@@ -1215,15 +1282,19 @@ static int main_menu()
 			{T(L_M_EJECT)},
 			{T(L_M_SAVE)},
 			{T(L_M_LOAD)},
+			{T(L_M_SHOT), "", ! running_game.empty()},
 			{T(L_M_RESET)},
 			{T(L_M_SETTINGS)},
 			{T(L_M_INFO)},
 			{T(L_M_BACK)},
 		};
 		l.sel = sel;
+		l.message = message;
+		l.message_col = message_col;
 		int r = l.run();
 		if (r < 0) return r;
 		sel = r;
+		message.clear();
 
 		int a = LIST_BACK;
 		switch (r) {
@@ -1233,6 +1304,7 @@ static int main_menu()
 			case M_EJECT:    a = eject_screen(); break;
 			case M_SAVE:     a = snapshot_screen(true); break;
 			case M_LOAD:     a = snapshot_screen(false); break;
+			case M_SHOT:     a = shot_screen(message, message_col); break;
 			case M_RESET: {
 				auto p = std::make_unique<Prefs>(ThePrefs);
 				p->LoadProgram.clear();

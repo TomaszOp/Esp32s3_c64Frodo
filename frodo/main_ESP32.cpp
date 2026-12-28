@@ -4,7 +4,7 @@
  *  Esp32s3_c64Frodo - Frodo 4.5 na ESP32-S3
  *  Na podstawie src/main.cpp, Frodo (github.com/cebix/frodo4) Copyright (C) Christian Bauer, GPL v2 lub nowsza
  *
- *  - montuje LittleFS (katalog data/ projektu) albo karte SD, szuka ROM-ow w /roms
+ *  - montuje LittleFS (katalog data/ projektu) albo karte SD, szuka ROM-ow w ROM_DIR
  *  - uruchamia C64 jako zadanie na rdzeniu EMU_CORE
  *  - co LOG_INTERVAL_MS wypisuje na port szeregowy predkosc i tekst z ekranu C64
  *  - tekst wpisany w monitorze portu szeregowego trafia do bufora klawiatury C64
@@ -28,6 +28,7 @@
 #include "C64.h"
 #include "Prefs.h"
 #include "Version.h"
+#include "version_ESP32.h"
 #include "log_ESP32.h"
 #include "esp32_platform.h"
 
@@ -96,7 +97,7 @@ static void list_roms()
 {
 	DIR * d = opendir(ROM_DIR);
 	if (d == nullptr) {
-		LOGE("rom", "BRAK katalogu %s - wgraj data/ poleceniem: pio run -t uploadfs\n", ROM_DIR);
+		LOGE("rom", "BRAK katalogu %s - skopiuj zawartosc data/ na karte SD albo do flash (pio run -t uploadfs)\n", ROM_DIR);
 		return;
 	}
 #ifdef LOG_ROM
@@ -401,7 +402,7 @@ void setup()
 	console_init();
 
 #ifdef LOG_SYS
-	printf("\n\n===== Esp32s3_c64Frodo: %s na ESP32-S3 =====\n", VERSION_STRING);
+	printf("\n\n===== %s %s: %s na ESP32-S3 =====\n", APP_NAME, APP_VERSION, VERSION_STRING);
 	printf("Frodo Copyright (C) Christian Bauer, GNU GPL v2\n");
 #endif
 	LOGF_SYS("CPU %u MHz, SRAM wolne %u B, PSRAM %u B (wolne %u B)\n",

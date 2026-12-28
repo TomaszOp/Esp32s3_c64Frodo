@@ -13,6 +13,8 @@
 #define WEBPAGE_LANG_ESP32_H
 
 #define LANG_WEB_KEYS(X) \
+	X(settings) X(setDirs) X(stick) X(cross) X(remember) X(remembered) \
+	X(shotBasic) X(shotYes) X(shotNo) X(shotSaved) X(version) \
 	X(swap) X(fs) X(fsExit) X(hint) X(games) X(kbd) \
 	X(kbHelp) X(vkBtn) X(menuHelp) X(navSmall) X(space) X(spaceSmall) \
 	X(gUp) X(gRef) X(gAdd) X(gHelp) X(gLoading) X(gFree) \

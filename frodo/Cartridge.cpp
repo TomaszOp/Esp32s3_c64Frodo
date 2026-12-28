@@ -41,6 +41,29 @@ ROMCartridge::~ROMCartridge()
 }
 
 
+void ROMCartridge::GetState(CartridgeState * s) const
+{
+	*s = CartridgeState();
+	s->num_banks = numBanks;
+	s->bank = bank;
+	s->not_exrom = notEXROM;
+	s->not_game = notGAME;
+	s->disable_io2 = disableIO2;
+}
+
+void ROMCartridge::SetState(const CartridgeState * s)
+{
+	// Ignore the state of a different type of cartridge
+	if (s->num_banks != numBanks || s->bank >= numBanks)
+		return;
+
+	bank = s->bank;
+	notEXROM = s->not_exrom;
+	notGAME = s->not_game;
+	disableIO2 = s->disable_io2;
+}
+
+
 // 8K ROM cartridge (EXROM = 0, GAME = 1)
 Cartridge8K::Cartridge8K() : ROMCartridge(1, 0x2000)
 {

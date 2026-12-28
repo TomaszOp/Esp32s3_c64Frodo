@@ -113,16 +113,22 @@
 
 // ---------------------------------------------------------------- WiFi (strona WWW: joystick, przyciski, gry / EN: web page: joystick, buttons, games)
 // Gdy WIFI_SSID jest pusty albo polaczenie sie nie uda w 15 s, ESP32 tworzy wlasna siec (AP).
-// SSID/haslo mozna tez wpisac w data/wifi.cfg (ssid = ..., password = ...), wtedy nie ma ich w kodzie.
+// SSID/haslo mozna tez wpisac w data/64Emu/wifi.cfg (ssid = ..., password = ...), wtedy nie ma ich w kodzie.
 // EN: when WIFI_SSID is empty or the connection fails within 15 s, the ESP32 creates its own network (AP).
-//     SSID/password can also be put in data/wifi.cfg (ssid = ..., password = ...), then they are not in the code.
+//     SSID/password can also be put in data/64Emu/wifi.cfg (ssid = ..., password = ...), then they are not in the code.
 #define WIFI_ENABLED      1
 #define WIFI_SSID         ""			// Twoja siec WiFi (puste = tylko AP) / EN: your WiFi network (empty = AP only)
 #define WIFI_PASSWORD     ""
 #define WIFI_AP_SSID      "C64-Frodo"	// siec tworzona przez ESP32 / EN: network created by the ESP32
 #define WIFI_AP_PASSWORD  ""	// min. 8 znakow, puste = siec otwarta / EN: min. 8 characters, empty = open network
 #define WIFI_HOSTNAME     "c64"			// http://c64.local
-#define WIFI_CONFIG_FILE  FS_MOUNT_POINT "/wifi.cfg"
+#define WIFI_CONFIG_FILE  MAIN_PATH "/wifi.cfg"
+// 1 = strona PAD (przyciski urzadzenia) jest w menu i w skrotach na gorze strony WWW,
+// 0 = ukryta, do sterowania zostaja JOY 1 i JOY 2 (i KLAWIATURA)
+// EN: 1 = the PAD page (device buttons) is in the web menu and header shortcuts,
+//     0 = hidden, JOY 1 and JOY 2 (and KEYBOARD) remain
+#define WEB_PAD_ENABLED   1
+#define WEB_CONFIG_FILE   MAIN_PATH "/web.cfg"	// ustawienia JOY 1 / JOY 2 / PAD (przycisk Zapamietaj) / EN: JOY 1 / JOY 2 / PAD page settings (Remember button)
 
 // ---------------------------------------------------------------- dzwiek (zewnetrzny DAC I2S, np. MAX98357A / PCM5102A) / EN: sound (external I2S DAC)
 #define I2S_DOUT         4
@@ -143,14 +149,20 @@
 // Skad program bierze pliki (ROM-y, gry, zapisy, ustawienia):
 //   STORAGE_FLASH - LittleFS we flash, obraz z katalogu data/ (pio run -t buildfs / uploadfs)
 //   STORAGE_SD    - karta SD (FAT32) przez SD_MMC albo SPI (SD_BUS); na karte skopiuj zawartosc data/
-//                   (roms/, games/, wifi.cfg). Bez karty program uzywa LittleFS z flash.
+//                   (katalog MAIN_DIR). Bez karty program uzywa LittleFS z flash.
 // EN: where the program takes its files from (ROMs, games, save states, settings):
 //   STORAGE_FLASH - LittleFS in flash, image from the data/ folder (pio run -t buildfs / uploadfs)
 //   STORAGE_SD    - SD card (FAT32) over SD_MMC or SPI (SD_BUS); copy the contents of data/ to the card
-//                   (roms/, games/, wifi.cfg). Without a card the program uses LittleFS in flash.
+//                   (the MAIN_DIR folder). Without a card the program uses LittleFS in flash.
 #define STORAGE_FLASH    0
 #define STORAGE_SD       1
 #define STORAGE_SOURCE   STORAGE_SD
+
+// Katalog programu na karcie SD i we flash: sa w nim roms/, games/, saves/, screenshots/, wifi.cfg i pozostale .cfg.
+// Zaczyna sie od "/", np. "/64Emu"; "" = katalog glowny. Katalog w data/ musi miec te sama nazwe (data/64Emu).
+// EN: program folder on the SD card and in flash: it holds roms/, games/, saves/, screenshots/, wifi.cfg and the other .cfg files.
+//     Starts with "/", e.g. "/64Emu"; "" = root folder. The folder in data/ must have the same name (data/64Emu).
+#define MAIN_DIR         "/64Emu"
 
 // Karta SD (tylko STORAGE_SD), osobno dla kazdej plytki (BOARD_TYPE). SD_BUS = sposob podlaczenia:
 //   SD_BUS_MMC - SD_MMC, 1 albo 4 bity (CLK, CMD, D0..D3); dziala na dowolnych pinach GPIO.
@@ -211,17 +223,19 @@
 #else
 #define FS_MOUNT_POINT  "/littlefs"			// LittleFS z katalogu data/ / EN: LittleFS from the data/ folder
 #endif
-#define ROM_DIR         FS_MOUNT_POINT "/roms"	// tu szukamy Basic/Kernal/Char/1541 / EN: where Basic/Kernal/Char/1541 are searched
-#define PREFS_FILE      FS_MOUNT_POINT "/frodo.cfg"	// ustawienia Frodo (zapisuje NAV) / EN: Frodo settings (saved by NAV)
-#define SETTINGS_FILE   FS_MOUNT_POINT "/esp32.cfg"	// ustawienia ESP32: glosnosc, jasnosc, jezyk (zapisuje NAV) / EN: ESP32 settings: volume, brightness, language (saved by NAV)
-#define GAMES_DIR       FS_MOUNT_POINT "/games"		// gry: .d64 .g64 .x64 .t64 .prg .crt .tap (data/games) / EN: games
-#define SAVES_DIR       FS_MOUNT_POINT "/saves"		// zapisy stanu z NAV / EN: save states from NAV
+#define MAIN_PATH       FS_MOUNT_POINT MAIN_DIR		// wszystkie pliki programu / EN: all files of the program
+#define ROM_DIR         MAIN_PATH "/roms"	// tu szukamy Basic/Kernal/Char/1541 / EN: where Basic/Kernal/Char/1541 are searched
+#define PREFS_FILE      MAIN_PATH "/frodo.cfg"	// ustawienia Frodo (zapisuje NAV) / EN: Frodo settings (saved by NAV)
+#define SETTINGS_FILE   MAIN_PATH "/esp32.cfg"	// ustawienia ESP32: glosnosc, jasnosc, jezyk (zapisuje NAV) / EN: ESP32 settings: volume, brightness, language (saved by NAV)
+#define GAMES_DIR       MAIN_PATH "/games"		// gry: .d64 .g64 .x64 .t64 .prg .crt .tap (data/64Emu/games) / EN: games
+#define SAVES_DIR       MAIN_PATH "/saves"		// zapisy stanu z NAV / EN: save states from NAV
 #define NAV_SAVE_SLOTS   4
+#define SHOTS_DIR       MAIN_PATH "/screenshots"	// okladki gier: <plik gry>.png, np. Giana.d64.png / EN: game covers: <game file>.png, e.g. Giana.d64.png
 
 // 1 = gdy brak plikow, uzyj ROM-ow wbudowanych w kod (src/*_ROM.h z github.com/cebix/frodo4 trzeba
-//     wtedy skopiowac do frodo/); 0 = tylko pliki z data/roms
+//     wtedy skopiowac do frodo/); 0 = tylko pliki z data/64Emu/roms
 // EN: 1 = when ROM files are missing, use ROMs built into the code (copy src/*_ROM.h from github.com/cebix/frodo4
-//     to frodo/ first); 0 = only files from data/roms
+//     to frodo/ first); 0 = only files from data/64Emu/roms
 #define FRODO_BUILTIN_ROMS 0
 
 // ---------------------------------------------------------------- emulacja / EN: emulation
